@@ -1,5 +1,6 @@
 import express from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
+import { StatusCodes } from "http-status-codes";
 
 import {
     register,
@@ -36,7 +37,7 @@ const validate = schema => (req, res, next) => {
     const result = schema.safeParse(req.body);
 
     if (!result.success) {
-        return res.status(400).json({
+        return res.status(StatusCodes.BAD_REQUEST).json({
             success: false,
             message: "Invalid request data.",
             errors: result.error.issues.map(issue => ({

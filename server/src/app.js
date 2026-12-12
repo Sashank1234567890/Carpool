@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import { StatusCodes } from "http-status-codes";
 
 import authRoutes from "./routes/auth.routes.js";
 
@@ -33,5 +34,49 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+
+import driverRoutes from "./routes/driver.routes.js";
+import adminDriverRoutes from "./routes/admin-driver.routes.js";
+
+app.use("/api/drivers", driverRoutes);
+app.use("/api/admin/driver-verification", adminDriverRoutes);
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  let status = StatusCodes.INTERNAL_SERVER_ERROR;
+  let message = "Internal server error";
+
+  if (error.name === "ZodError") {
+    status = StatusCodes.BAD_REQUEST;
+    message = "Validation failed";
+  } else if (error.code === 11000) {
+    status = StatusCodes.CONFLICT;
+    message = "A record with this value already exists";
+  } else if (error.name === "CastError") {
+    status = StatusCodes.BAD_REQUEST;
+    message = "Invalid resource identifier";
+  } else if (error.name === "ValidationError") {
+    status = StatusCodes.BAD_REQUEST;
+    message = "Database validation failed";
+  } else if (
+    Number.isInteger(error.statusCode) &&
+    error.statusCode >= 400 &&
+    error.statusCode < 600
+  ) {
+    status = error.statusCode;
+    message = error.message;
+  }
+
+  if (status === StatusCodes.INTERNAL_SERVER_ERROR) {
+    console.error("API error:", error.message);
+  }
+
+  res.status(status).json({
+    success: false,
+    message,
+    ...(error.name === "ZodError" ? { errors: error.issues } : {})
+  });
+});
 
 export default app;
