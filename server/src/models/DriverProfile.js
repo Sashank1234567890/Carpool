@@ -1,0 +1,52 @@
+import mongoose from "mongoose";
+
+const driverProfileSchema = new mongoose.Schema({
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        unique: true
+    },
+    licenseNumber: {
+        type: String,
+        required: true,
+        uppercase: true,
+        trim: true
+    },
+    licenseDocumentKey: {
+        type: String,
+        required: true
+    },
+    licenseExpiryDate: {
+        type: Date,
+        required: true
+    },
+    verificationStatus: {
+        type: String,
+        enum: [
+            "PENDING",
+            "APPROVED",
+            "REJECTED",
+            "RESUBMISSION_REQUIRED",
+            "SUSPENDED"
+        ],
+        default: "PENDING"
+    },
+    rejectionReason: {
+        type: String,
+        default: null
+    },
+    reviewedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
+    reviewedAt: {
+        type: Date,
+        default: null
+    }
+}, { timestamps: true });
+
+driverProfileSchema.index({ licenseNumber: 1 }, { unique: true });
+
+export default mongoose.model("DriverProfile", driverProfileSchema);

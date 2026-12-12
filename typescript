@@ -1,0 +1,336 @@
+Script started on Sat Dec 12 18:38:02 2026
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool]1;..evweb/Carpool]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool\[0m[27m[24m[J[01;32m➜  [36mCarpool[00m [K[?1h=[?2004h[7mbash auth-setup.sh[27m[18D[27mb[27ma[27ms[27mh[27m [27ma[27mu[27mt[27mh[27m-[27ms[27me[27mt[27mu[27mp[27m.[27ms[27mh[?1l>[?2004l
+]2;bash auth-setup.sh]1;bashStarting CabPool Authentication Setup
+⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K
+added 1 package, and audited 212 packages in 8s
+⠇[1G[0K
+⠇[1G[0K59 packages are looking for funding
+⠇[1G[0K  run `npm fund` for details
+⠇[1G[0K
+2 [33m[1mmoderate[22m[39m severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+⠇[1G[0K
+Environment and folders configured.
+Existing application files have not been overwritten.
+
+Next: authentication source files and tests will be installed.
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool]1;..evweb/Carpool]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool\[0m[27m[24m[J[01;32m➜  [36mCarpool[00m [K[?1h=[?2004h[7mcd /Users/sashank/Desktop/devweb/Carpool/server && ls src/models[27m[64D[27mc[27md[27m [27m/[27mU[27ms[27me[27mr[27ms[27m/[27ms[27ma[27ms[27mh[27ma[27mn[27mk[27m/[27mD[27me[27ms[27mk[27mt[27mo[27mp[27m/[27md[27me[27mv[27mw[27me[27mb[27m/[27mC[27ma[27mr[27mp[27mo[27mo[27ml[27m/[27ms[27me[27mr[27mv[27me[27mr[27m [27m&[27m&[27m [27ml[27ms[27m [27ms[27mr[27mc[27m/[27mm[27mo[27md[27me[27ml[27ms[?1l>[?2004l
+]2;cd /Users/sashank/Desktop/devweb/Carpool/server && ls -G src/models]1;cdAuditLog.js            Booking.js             DriverProfile.js       Location.js            Notification.js        Report.js              StudentVerification.js User.js
+Block.js               Cab.js                 GeoPoint.js            Message.js             Otp.js                 Review.js              Trip.js
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool/server]1;..arpool/server]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool/server\[0m[27m[24m[J[01;32m➜  [36mserver[00m [K[?1h=[?2004h>....                                                                                                                                                                             
+[7m    echo "PENDING: SMTP credentials not configured; real OTP email delivery cannot be tested."[27m[K
+[7mfi[27m[K
+[K
+[7m# Final summary[27m[K
+[7mecho ""[27m[K
+[7mecho "[9/9] Final verification"[27m[K
+[7mecho "========================================"[27m[K
+[7mecho "Authentication endpoints:"[27m[K
+[7mecho "POST /api/auth/register"[27m[K
+[7mecho "POST /api/auth/verify-email"[27m[K
+[7mecho "POST /api/auth/resend-otp"[27m[K
+[7mecho "POST /api/auth/login"[27m[K
+[7mecho "POST /api/auth/logout"[27m[K
+[7mecho "GET  /api/auth/me"[27m[K
+[7mecho "========================================"[27m[K
+[7mecho "Authentication setup script finished."[27m[K
+[7mecho "Review all test and database results above."[27m[K
+[7mSCRIPT[27m[K
+[K
+[7mchmod +x ../auth-setup.sh[27m[K
+[7mbash -n ../auth-setup.sh && echo "Script syntax OK"[27m[K
+[7mbash ../auth-setup.sh[27m[K
+[K[K[22A[27m [27m [27m [27m [27me[27mc[27mh[27mo[27m [27m"[27mP[27mE[27mN[27mD[27mI[27mN[27mG[27m:[27m [27mS[27mM[27mT[27mP[27m [27mc[27mr[27me[27md[27me[27mn[27mt[27mi[27ma[27ml[27ms[27m [27mn[27mo[27mt[27m [27mc[27mo[27mn[27mf[27mi[27mg[27mu[27mr[27me[27md[27m;[27m [27mr[27me[27ma[27ml[27m [27mO[27mT[27mP[27m [27me[27mm[27ma[27mi[27ml[27m [27md[27me[27ml[27mi[27mv[27me[27mr[27my[27m [27mc[27ma[27mn[27mn[27mo[27mt[27m [27mb[27me[27m [27mt[27me[27ms[27mt[27me[27md[27m.[27m"[1B[27mf[27mi[2B[27m#[27m [27mF[27mi[27mn[27ma[27ml[27m [27ms[27mu[27mm[27mm[27ma[27mr[27my[1B[27me[27mc[27mh[27mo[27m [27m"[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27m[[27m9[27m/[27m9[27m][27m [27mF[27mi[27mn[27ma[27ml[27m [27mv[27me[27mr[27mi[27mf[27mi[27mc[27ma[27mt[27mi[27mo[27mn[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mA[27mu[27mt[27mh[27me[27mn[27mt[27mi[27mc[27ma[27mt[27mi[27mo[27mn[27m [27me[27mn[27md[27mp[27mo[27mi[27mn[27mt[27ms[27m:[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mP[27mO[27mS[27mT[27m [27m/[27ma[27mp[27mi[27m/[27ma[27mu[27mt[27mh[27m/[27mr[27me[27mg[27mi[27ms[27mt[27me[27mr[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mP[27mO[27mS[27mT[27m [27m/[27ma[27mp[27mi[27m/[27ma[27mu[27mt[27mh[27m/[27mv[27me[27mr[27mi[27mf[27my[27m-[27me[27mm[27ma[27mi[27ml[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mP[27mO[27mS[27mT[27m [27m/[27ma[27mp[27mi[27m/[27ma[27mu[27mt[27mh[27m/[27mr[27me[27ms[27me[27mn[27md[27m-[27mo[27mt[27mp[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mP[27mO[27mS[27mT[27m [27m/[27ma[27mp[27mi[27m/[27ma[27mu[27mt[27mh[27m/[27ml[27mo[27mg[27mi[27mn[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mP[27mO[27mS[27mT[27m [27m/[27ma[27mp[27mi[27m/[27ma[27mu[27mt[27mh[27m/[27ml[27mo[27mg[27mo[27mu[27mt[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mG[27mE[27mT[27m [27m [27m/[27ma[27mp[27mi[27m/[27ma[27mu[27mt[27mh[27m/[27mm[27me[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m=[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mA[27mu[27mt[27mh[27me[27mn[27mt[27mi[27mc[27ma[27mt[27mi[27mo[27mn[27m [27ms[27me[27mt[27mu[27mp[27m [27ms[27mc[27mr[27mi[27mp[27mt[27m [27mf[27mi[27mn[27mi[27ms[27mh[27me[27md[27m.[27m"[1B[27me[27mc[27mh[27mo[27m [27m"[27mR[27me[27mv[27mi[27me[27mw[27m [27ma[27ml[27ml[27m [27mt[27me[27ms[27mt[27m [27ma[27mn[27md[27m [27md[27ma[27mt[27ma[27mb[27ma[27ms[27me[27m [27mr[27me[27ms[27mu[27ml[27mt[27ms[27m [27ma[27mb[27mo[27mv[27me[27m.[27m"[1B[27mS[27mC[27mR[27mI[27mP[27mT[2B[27mc[27mh[27mm[27mo[27md[27m [27m+[27mx[27m [27m.[27m.[27m/[27ma[27mu[27mt[27mh[27m-[27ms[27me[27mt[27mu[27mp[27m.[27ms[27mh[1B[27mb[27ma[27ms[27mh[27m [27m-[27mn[27m [27m.[27m.[27m/[27ma[27mu[27mt[27mh[27m-[27ms[27me[27mt[27mu[27mp[27m.[27ms[27mh[27m [27m&[27m&[27m [27me[27mc[27mh[27mo[27m [27m"[27mS[27mc[27mr[27mi[27mp[27mt[27m [27ms[27my[27mn[27mt[27ma[27mx[27m [27mO[27mK[27m"[1B[27mb[27ma[27ms[27mh[27m [27m.[27m.[27m/[27ma[27mu[27mt[27mh[27m-[27ms[27me[27mt[27mu[27mp[27m.[27ms[27mh[1B[?1l>[?2004l
+]2;cat > ../auth-setup.sh <<<''; chmod +x ../auth-setup.sh; bash -n  && echo ;  ]1;catScript syntax OK
+========================================
+       CABPOOL AUTHENTICATION
+========================================
+[1/9] Existing models verified.
+⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K
+up to date, audited 212 packages in 1s
+⠸[1G[0K
+⠸[1G[0K59 packages are looking for funding
+⠸[1G[0K  run `npm fund` for details
+⠸[1G[0K
+2 [33m[1mmoderate[22m[39m severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+⠸[1G[0K[2/9] Environment configured.
+
+[3/9] Authentication files created.
+
+[4/9] Checking JavaScript syntax...
+PASS: src/app.js
+PASS: src/services/email.service.js
+PASS: src/validators/auth.validator.js
+PASS: src/middleware/auth.middleware.js
+PASS: src/controllers/auth.controller.js
+PASS: src/routes/auth.routes.js
+PASS: tests/auth.validator.test.js
+PASS: tests/health.test.js
+
+[5/9] Running automated tests...
+
+> server@1.0.0 test
+> vitest --run
+
+[?25l
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/Users/sashank/Desktop/devweb/Carpool/server[39m
+
+[?2026h
+[1m[33m ❯ [39m[22mtests/health.test.js[2m [queued][22m
+
+[2m Test Files [22m[1m[32m0 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m[1m[32m0 passed[39m[22m[90m (0)[39m
+[2m   Start at [22m18:40:33
+[2m   Duration [22m102ms
+[?2026l[?2026h[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K
+[1m[33m ❯ [39m[22mtests/auth.validator.test.js[2m 0/8[22m
+[1m[33m ❯ [39m[22mtests/health.test.js[2m [queued][22m
+
+[2m Test Files [22m[1m[32m0 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m[1m[32m0 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m18:40:33
+[2m   Duration [22m203ms
+[?2026l[?2026h[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K [32m✓[39m tests/auth.validator.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+
+[1m[33m ❯ [39m[22mtests/health.test.js[2m 0/3[22m
+
+[2m Test Files [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m[1m[32m8 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m18:40:33
+[2m   Duration [22m709ms
+[?2026l[?2026h[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K(node:69894) [WRN_ERL_DEPRECATED_DEFAULT_EXPORT] DeprecationWarning: The default export of express-rate-limit is deprecated and will be removed in the next major version. Use the named export instead: import { rateLimit } from 'express-rate-limit'. See https://express-rate-limit.github.io/WRN_ERL_DEPRECATED_DEFAULT_EXPORT/ for more information.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[?2026l[?2026h [32m✓[39m tests/health.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 18:40:33
+[2m   Duration [22m 809ms[2m (import 70%, transform 19%, tests 10%, worker 1%)[22m
+
+[?2026l[?2026h[?2026l[?25h⠙[1G[0K
+[6/9] Checking application imports...
+PASS: Application imports successfully
+(node:69895) [WRN_ERL_DEPRECATED_DEFAULT_EXPORT] DeprecationWarning: The default export of express-rate-limit is deprecated and will be removed in the next major version. Use the named export instead: import { rateLimit } from 'express-rate-limit'. See https://express-rate-limit.github.io/WRN_ERL_DEPRECATED_DEFAULT_EXPORT/ for more information.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+[7/9] Checking MongoDB connection...
+◇ injected env (8) from .env
+PASS: MongoDB connected.
+MongoDB check completed.
+
+[8/9] Checking SMTP configuration...
+PENDING: SMTP credentials not configured; real OTP email delivery cannot be tested.
+
+[9/9] Final verification
+========================================
+Authentication endpoints:
+POST /api/auth/register
+POST /api/auth/verify-email
+POST /api/auth/resend-otp
+POST /api/auth/login
+POST /api/auth/logout
+GET  /api/auth/me
+========================================
+Authentication setup script finished.
+Review all test and database results above.
+Script syntax OK
+========================================
+       CABPOOL AUTHENTICATION
+========================================
+[1/9] Existing models verified.
+⠙[1G[0K⠹[1G[0K⠸[1G[0K⠼[1G[0K⠴[1G[0K⠦[1G[0K⠧[1G[0K⠇[1G[0K⠏[1G[0K⠋[1G[0K⠙[1G[0K⠹[1G[0K
+up to date, audited 212 packages in 1s
+⠹[1G[0K
+⠹[1G[0K59 packages are looking for funding
+⠹[1G[0K  run `npm fund` for details
+⠹[1G[0K
+2 [33m[1mmoderate[22m[39m severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+⠹[1G[0K[2/9] Environment configured.
+
+[3/9] Authentication files created.
+
+[4/9] Checking JavaScript syntax...
+PASS: src/app.js
+PASS: src/services/email.service.js
+PASS: src/validators/auth.validator.js
+PASS: src/middleware/auth.middleware.js
+PASS: src/controllers/auth.controller.js
+PASS: src/routes/auth.routes.js
+PASS: tests/auth.validator.test.js
+PASS: tests/health.test.js
+
+[5/9] Running automated tests...
+
+> server@1.0.0 test
+> vitest --run
+
+[?25l
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/Users/sashank/Desktop/devweb/Carpool/server[39m
+
+[?2026h
+[1m[33m ❯ [39m[22mtests/health.test.js[2m [queued][22m
+
+[2m Test Files [22m[1m[32m0 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m[1m[32m0 passed[39m[22m[90m (0)[39m
+[2m   Start at [22m18:40:38
+[2m   Duration [22m100ms
+[?2026l[?2026h[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K
+[1m[33m ❯ [39m[22mtests/auth.validator.test.js[2m 0/8[22m
+[1m[33m ❯ [39m[22mtests/health.test.js[2m [queued][22m
+
+[2m Test Files [22m[1m[32m0 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m[1m[32m0 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m18:40:38
+[2m   Duration [22m223ms
+[?2026l[?2026h[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K [32m✓[39m tests/auth.validator.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+
+[1m[33m ❯ [39m[22mtests/health.test.js[2m 0/3[22m
+
+[2m Test Files [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m[1m[32m8 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m18:40:38
+[2m   Duration [22m625ms
+[?2026l[?2026h[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K[1A[K(node:69968) [WRN_ERL_DEPRECATED_DEFAULT_EXPORT] DeprecationWarning: The default export of express-rate-limit is deprecated and will be removed in the next major version. Use the named export instead: import { rateLimit } from 'express-rate-limit'. See https://express-rate-limit.github.io/WRN_ERL_DEPRECATED_DEFAULT_EXPORT/ for more information.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[?2026l[?2026h [32m✓[39m tests/health.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 18:40:38
+[2m   Duration [22m 683ms[2m (import 85%, transform 8%, tests 6%, worker 1%)[22m
+
+[?2026l[?2026h[?2026l[?25h⠙[1G[0K
+[6/9] Checking application imports...
+PASS: Application imports successfully
+(node:69969) [WRN_ERL_DEPRECATED_DEFAULT_EXPORT] DeprecationWarning: The default export of express-rate-limit is deprecated and will be removed in the next major version. Use the named export instead: import { rateLimit } from 'express-rate-limit'. See https://express-rate-limit.github.io/WRN_ERL_DEPRECATED_DEFAULT_EXPORT/ for more information.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+[7/9] Checking MongoDB connection...
+◇ injected env (8) from .env
+PASS: MongoDB connected.
+MongoDB check completed.
+
+[8/9] Checking SMTP configuration...
+PENDING: SMTP credentials not configured; real OTP email delivery cannot be tested.
+
+[9/9] Final verification
+========================================
+Authentication endpoints:
+POST /api/auth/register
+POST /api/auth/verify-email
+POST /api/auth/resend-otp
+POST /api/auth/login
+POST /api/auth/logout
+GET  /api/auth/me
+========================================
+Authentication setup script finished.
+Review all test and database results above.
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool/server]1;..arpool/server]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool/server\[0m[27m[24m[J[01;32m➜  [36mserver[00m [K[?1h=[?2004h[7mcd /Users/sashank/Desktop/devweb/Carpool/server[27m
+[K
+[7mecho "===== AUTH FILES ====="[27m[K
+[7mfind src/services src/validators src/middleware src/controllers src/routes -maxdepth 1 -type f[27m[K
+[K
+[7mecho "===== TEST FILES ====="[27m[K
+[7mfind tests -maxdepth 1 -type f[27m[K
+[K
+[7mecho "===== GIT STATUS ====="[27m[K
+[7mgit status --short[27m[K[9A[8D[27mc[27md[27m [27m/[27mU[27ms[27me[27mr[27ms[27m/[27ms[27ma[27ms[27mh[27ma[27mn[27mk[27m/[27mD[27me[27ms[27mk[27mt[27mo[27mp[27m/[27md[27me[27mv[27mw[27me[27mb[27m/[27mC[27ma[27mr[27mp[27mo[27mo[27ml[27m/[27ms[27me[27mr[27mv[27me[27mr[2B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m [27mA[27mU[27mT[27mH[27m [27mF[27mI[27mL[27mE[27mS[27m [27m=[27m=[27m=[27m=[27m=[27m"[1B[27mf[27mi[27mn[27md[27m [27ms[27mr[27mc[27m/[27ms[27me[27mr[27mv[27mi[27mc[27me[27ms[27m [27ms[27mr[27mc[27m/[27mv[27ma[27ml[27mi[27md[27ma[27mt[27mo[27mr[27ms[27m [27ms[27mr[27mc[27m/[27mm[27mi[27md[27md[27ml[27me[27mw[27ma[27mr[27me[27m [27ms[27mr[27mc[27m/[27mc[27mo[27mn[27mt[27mr[27mo[27ml[27ml[27me[27mr[27ms[27m [27ms[27mr[27mc[27m/[27mr[27mo[27mu[27mt[27me[27ms[27m [27m-[27mm[27ma[27mx[27md[27me[27mp[27mt[27mh[27m [27m1[27m [27m-[27mt[27my[27mp[27me[27m [27mf[2B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m [27mT[27mE[27mS[27mT[27m [27mF[27mI[27mL[27mE[27mS[27m [27m=[27m=[27m=[27m=[27m=[27m"[1B[27mf[27mi[27mn[27md[27m [27mt[27me[27ms[27mt[27ms[27m [27m-[27mm[27ma[27mx[27md[27me[27mp[27mt[27mh[27m [27m1[27m [27m-[27mt[27my[27mp[27me[27m [27mf[2B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m [27mG[27mI[27mT[27m [27mS[27mT[27mA[27mT[27mU[27mS[27m [27m=[27m=[27m=[27m=[27m=[27m"[1B[27mg[27mi[27mt[27m [27ms[27mt[27ma[27mt[27mu[27ms[27m [27m-[27m-[27ms[27mh[27mo[27mr[27mt[?1l>[?2004l
+]2;cd /Users/sashank/Desktop/devweb/Carpool/server; echo "===== AUTH FILES =====]1;cd===== AUTH FILES =====
+src/services/email.service.js
+src/validators/auth.validator.js
+src/middleware/auth.middleware.js
+src/controllers/auth.controller.js
+src/routes/auth.routes.js
+===== TEST FILES =====
+tests/auth.validator.test.js
+tests/health.test.js
+===== GIT STATUS =====
+fatal: not a git repository (or any of the parent directories): .git
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool/server]1;..arpool/server]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool/server\[0m[27m[24m[J[01;31m➜  [36mserver[00m [K[?1h=[?2004h[7mcd /Users/sashank/Desktop/devweb/Carpool[27m
+[K
+[7mgit init[27m[K
+[7mgit branch -M main[27m[K
+[7mgit remote add origin https://github.com/Sashank1234567890/Carpool.git[27m[K[4A[60D[27mc[27md[27m [27m/[27mU[27ms[27me[27mr[27ms[27m/[27ms[27ma[27ms[27mh[27ma[27mn[27mk[27m/[27mD[27me[27ms[27mk[27mt[27mo[27mp[27m/[27md[27me[27mv[27mw[27me[27mb[27m/[27mC[27ma[27mr[27mp[27mo[27mo[27ml[2B[27mg[27mi[27mt[27m [27mi[27mn[27mi[27mt[1B[27mg[27mi[27mt[27m [27mb[27mr[27ma[27mn[27mc[27mh[27m [27m-[27mM[27m [27mm[27ma[27mi[27mn[1B[27mg[27mi[27mt[27m [27mr[27me[27mm[27mo[27mt[27me[27m [27ma[27md[27md[27m [27mo[27mr[27mi[27mg[27mi[27mn[27m [27mh[27mt[27mt[27mp[27ms[27m:[27m/[27m/[27mg[27mi[27mt[27mh[27mu[27mb[27m.[27mc[27mo[27mm[27m/[27mS[27ma[27ms[27mh[27ma[27mn[27mk[27m1[27m2[27m3[27m4[27m5[27m6[27m7[27m8[27m9[27m0[27m/[27mC[27ma[27mr[27mp[27mo[27mo[27ml[27m.[27mg[27mi[27mt[?1l>[?2004l
+]2;cd /Users/sashank/Desktop/devweb/Carpool; git init; git branch -M main; git  ]1;cdInitialized empty Git repository in /Users/sashank/Desktop/devweb/Carpool/.git/
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool]1;..evweb/Carpool]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool\[0m[27m[24m[J[01;32m➜  [36mCarpool[00m [K[?1h=[?2004h[0m[27m[24m[J[01;32m➜  [36mCarpool[00m [01;34mgit:([31mmain[34m) [33m✗[00m [K[7mgit status --short[27m
+[7mgit check-ignore server/.env[27m[K
+[7mgit check-ignore server/node_modules[27m[K
+[7mgit remote -v[27m[K[3A[11C[27mg[27mi[27mt[27m [27ms[27mt[27ma[27mt[27mu[27ms[27m [27m-[27m-[27ms[27mh[27mo[27mr[27mt[1B[27mg[27mi[27mt[27m [27mc[27mh[27me[27mc[27mk[27m-[27mi[27mg[27mn[27mo[27mr[27me[27m [27ms[27me[27mr[27mv[27me[27mr[27m/[27m.[27me[27mn[27mv[1B[27mg[27mi[27mt[27m [27mc[27mh[27me[27mc[27mk[27m-[27mi[27mg[27mn[27mo[27mr[27me[27m [27ms[27me[27mr[27mv[27me[27mr[27m/[27mn[27mo[27md[27me[27m_[27mm[27mo[27md[27mu[27ml[27me[27ms[1B[27mg[27mi[27mt[27m [27mr[27me[27mm[27mo[27mt[27me[27m [27m-[27mv[?1l>[?2004l
+]2;git status --short; git check-ignore server/.env; git check-ignore ; git  -v]1;git[31m??[m auth-setup.sh
+[31m??[m server/
+[31m??[m typescript
+server/.env
+server/node_modules
+origin	https://github.com/Sashank1234567890/Carpool.git (fetch)
+origin	https://github.com/Sashank1234567890/Carpool.git (push)
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool]1;..evweb/Carpool]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool\[0m[27m[24m[J[01;32m➜  [36mCarpool[00m [01;34mgit:([31mmain[34m) [33m✗[00m [K[?1h=[?2004h[7mcd /Users/sashank/Desktop/devweb/Carpool[27m
+[K
+[7mecho "===== TYPESCRIPT FILE ====="[27m[K
+[7mls -ld typescript[27m[K
+[7mfile typescript[27m[K
+[K
+[7mecho "===== IGNORE RULES ====="[27m[K
+[7mcat .gitignore[27m[K
+[7mcat server/.gitignore 2>/dev/null[27m[K
+[K
+[7mecho "===== SECRET CHECK ====="[27m[K
+[7mgit status --short --untracked-files=all[27m[K[11A[16D[27mc[27md[27m [27m/[27mU[27ms[27me[27mr[27ms[27m/[27ms[27ma[27ms[27mh[27ma[27mn[27mk[27m/[27mD[27me[27ms[27mk[27mt[27mo[27mp[27m/[27md[27me[27mv[27mw[27me[27mb[27m/[27mC[27ma[27mr[27mp[27mo[27mo[27ml[2B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m [27mT[27mY[27mP[27mE[27mS[27mC[27mR[27mI[27mP[27mT[27m [27mF[27mI[27mL[27mE[27m [27m=[27m=[27m=[27m=[27m=[27m"[1B[27ml[27ms[27m [27m-[27ml[27md[27m [27mt[27my[27mp[27me[27ms[27mc[27mr[27mi[27mp[27mt[1B[27mf[27mi[27ml[27me[27m [27mt[27my[27mp[27me[27ms[27mc[27mr[27mi[27mp[27mt[2B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m [27mI[27mG[27mN[27mO[27mR[27mE[27m [27mR[27mU[27mL[27mE[27mS[27m [27m=[27m=[27m=[27m=[27m=[27m"[1B[27mc[27ma[27mt[27m [27m.[27mg[27mi[27mt[27mi[27mg[27mn[27mo[27mr[27me[1B[27mc[27ma[27mt[27m [27ms[27me[27mr[27mv[27me[27mr[27m/[27m.[27mg[27mi[27mt[27mi[27mg[27mn[27mo[27mr[27me[27m [27m2[27m>[27m/[27md[27me[27mv[27m/[27mn[27mu[27ml[27ml[2B[27me[27mc[27mh[27mo[27m [27m"[27m=[27m=[27m=[27m=[27m=[27m [27mS[27mE[27mC[27mR[27mE[27mT[27m [27mC[27mH[27mE[27mC[27mK[27m [27m=[27m=[27m=[27m=[27m=[27m"[1B[27mg[27mi[27mt[27m [27ms[27mt[27ma[27mt[27mu[27ms[27m [27m-[27m-[27ms[27mh[27mo[27mr[27mt[27m [27m-[27m-[27mu[27mn[27mt[27mr[27ma[27mc[27mk[27me[27md[27m-[27mf[27mi[27ml[27me[27ms[27m=[27ma[27ml[27ml[?1l>[?2004l
+]2;cd /Users/sashank/Desktop/devweb/Carpool; echo "===== TYPESCRIPT FILE =====";]1;cd===== TYPESCRIPT FILE =====
+-rw-r--r--@ 1 sashank  staff  24857 Dec 12 18:43 typescript
+typescript: Unicode text, UTF-8 text, with very long lines (882), with CRLF, CR, LF line terminators, with escape sequences
+===== IGNORE RULES =====
+cat: .gitignore: No such file or directory
+node_modules/
+.env
+coverage/
+.DS_Store
+===== SECRET CHECK =====
+[31m??[m auth-setup.sh
+[31m??[m server/.env.example
+[31m??[m server/.gitignore
+[31m??[m server/package-lock.json
+[31m??[m server/package.json
+[31m??[m server/src/app.js
+[31m??[m server/src/app.js.backup.20261212184031
+[31m??[m server/src/app.js.backup.20261212184037
+[31m??[m server/src/config/constants.js
+[31m??[m server/src/config/db.js
+[31m??[m server/src/controllers/auth.controller.js
+[31m??[m server/src/middleware/auth.middleware.js
+[31m??[m server/src/models/AuditLog.js
+[31m??[m server/src/models/Block.js
+[31m??[m server/src/models/Booking.js
+[31m??[m server/src/models/Cab.js
+[31m??[m server/src/models/DriverProfile.js
+[31m??[m server/src/models/GeoPoint.js
+[31m??[m server/src/models/Location.js
+[31m??[m server/src/models/Message.js
+[31m??[m server/src/models/Notification.js
+[31m??[m server/src/models/Otp.js
+[31m??[m server/src/models/Report.js
+[31m??[m server/src/models/Review.js
+[31m??[m server/src/models/StudentVerification.js
+[31m??[m server/src/models/Trip.js
+[31m??[m server/src/models/User.js
+[31m??[m server/src/routes/auth.routes.js
+[31m??[m server/src/server.js
+[31m??[m server/src/services/email.service.js
+[31m??[m server/src/validators/auth.validator.js
+[31m??[m server/tests/auth.validator.test.js
+[31m??[m server/tests/health.test.js
+[31m??[m typescript
+[1m[7m%[27m[1m[0m                                                                                                                                                                                            ]2;sashank@Mac:~/Desktop/devweb/Carpool]1;..evweb/Carpool]7;file://Mac.lan/Users/sashank/Desktop/devweb/Carpool\[0m[27m[24m[J[01;32m➜  [36mCarpool[00m [01;34mgit:([31mmain[34m) [33m✗[00m [K[?1h=[?2004h

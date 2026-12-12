@@ -1,0 +1,338 @@
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { randomInt } from "crypto";
+
+import User from "../models/User.js";
+import Otp from "../models/Otp.js";
+import sendEmail from "../services/email.service.js";
+
+const OTP_PURPOSE = "EMAIL_VERIFICATION";
+
+const createOtp = () => String(randomInt(100000, 1000000));
+
+const createAndSendOtp = async email => {
+    const otp = createOtp();
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    const expiresAt = new Date(
+        Date.now() +
+        Number(process.env.OTP_EXPIRES_MINUTES || 10) * 60 * 1000
+    );
+
+    await Otp.findOneAndUpdate(
+        {
+            target: email,
+            purpose: OTP_PURPOSE
+        },
+        {
+            $set: {
+                otpHash,
+                expiresAt,
+                attempts: 0
+            }
+        },
+        {
+            upsert: true,
+            new: true,
+            runValidators: true
+        }
+    );
+
+    await sendEmail({
+        to: email,
+        subject: "Verify your CabPool account",
+        text: `Your CabPool OTP is ${otp}. It expires in 10 minutes.`,
+        html: `
+            <h2>Welcome to CabPool</h2>
+            <p>Your verification code:</p>
+            <h1>${otp}</h1>
+            <p>This code expires in 10 minutes.</p>
+        `
+    });
+};
+
+const createToken = user => {
+    if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET is missing.");
+    }
+
+    return jwt.sign(
+        { sub: user._id.toString() },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
+    );
+};
+
+const setAuthCookie = (res, token) => {
+    res.cookie(
+        process.env.COOKIE_NAME || "cabpool_token",
+        token,
+        {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: "/"
+        }
+    );
+};
+
+const publicUser = user => ({
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    age: user.age,
+    gender: user.gender,
+    roles: user.roles,
+    isEmailVerified: user.isEmailVerified,
+    privacy: user.privacy
+});
+
+export const register = async (req, res) => {
+    let user;
+
+    try {
+        const { name, email, password, age, gender } = req.body;
+
+        const existingUser = await User.findOne({ email });
+
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: "An account with this email already exists."
+            });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        user = await User.create({
+            name,
+            email,
+            passwordHash,
+            age,
+            gender,
+            roles: ["RIDER"]
+        });
+
+        await createAndSendOtp(email);
+
+        return res.status(201).json({
+            success: true,
+            message: "Account created. Check your email for the verification code."
+        });
+    } catch (error) {
+        if (user) {
+            await User.deleteOne({ _id: user._id }).catch(() => {});
+            await Otp.deleteOne({
+                target: user.email,
+                purpose: OTP_PURPOSE
+            }).catch(() => {});
+        }
+
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "An account with this email already exists."
+            });
+        }
+
+        if (error.message === "SMTP_NOT_CONFIGURED") {
+            return res.status(503).json({
+                success: false,
+                message: "Email service is not configured."
+            });
+        }
+
+        console.error("Registration failed:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Registration could not be completed."
+        });
+    }
+};
+
+export const verifyEmail = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+
+        // Atomically count attempts and prevent more than five guesses.
+        const record = await Otp.findOneAndUpdate(
+            {
+                target: email,
+                purpose: OTP_PURPOSE,
+                expiresAt: { $gt: new Date() },
+                attempts: { $lt: 5 }
+            },
+            {
+                $inc: { attempts: 1 }
+            },
+            { new: true }
+        ).select("+otpHash");
+
+        if (!record) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid, expired or unavailable verification code."
+            });
+        }
+
+        const valid = await bcrypt.compare(otp, record.otpHash);
+
+        if (!valid) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid, expired or unavailable verification code."
+            });
+        }
+
+        const user = await User.findOneAndUpdate(
+            {
+                email,
+                isEmailVerified: false,
+                isDeleted: false
+            },
+            {
+                $set: { isEmailVerified: true }
+            },
+            { new: true }
+        );
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Account could not be verified."
+            });
+        }
+
+        await Otp.deleteOne({ _id: record._id });
+
+        return res.status(200).json({
+            success: true,
+            message: "Email verified successfully. You can now log in."
+        });
+    } catch (error) {
+        console.error("Email verification failed:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Email verification failed."
+        });
+    }
+};
+
+export const resendOtp = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        const user = await User.findOne({
+            email,
+            isEmailVerified: false,
+            isDeleted: false
+        });
+
+        if (!user) {
+            return res.status(200).json({
+                success: true,
+                message: "If an unverified account exists, a new code will be sent."
+            });
+        }
+
+        await createAndSendOtp(email);
+
+        return res.status(200).json({
+            success: true,
+            message: "A new verification code has been sent."
+        });
+    } catch (error) {
+        console.error("OTP resend failed:", error.message);
+
+        return res.status(503).json({
+            success: false,
+            message: "Unable to send a verification code."
+        });
+    }
+};
+
+export const login = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        const user = await User.findOne({
+            email,
+            isDeleted: false
+        }).select("+passwordHash");
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password."
+            });
+        }
+
+        if (user.suspendedAt) {
+            return res.status(403).json({
+                success: false,
+                message: "This account is suspended."
+            });
+        }
+
+        const passwordMatches = await bcrypt.compare(
+            password,
+            user.passwordHash
+        );
+
+        if (!passwordMatches) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password."
+            });
+        }
+
+        if (!user.isEmailVerified) {
+            return res.status(403).json({
+                success: false,
+                message: "Please verify your email before logging in."
+            });
+        }
+
+        setAuthCookie(res, createToken(user));
+
+        return res.status(200).json({
+            success: true,
+            message: "Login successful.",
+            user: publicUser(user)
+        });
+    } catch (error) {
+        console.error("Login failed:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Login failed."
+        });
+    }
+};
+
+export const logout = async (req, res) => {
+    res.clearCookie(
+        process.env.COOKIE_NAME || "cabpool_token",
+        {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        }
+    );
+
+    return res.status(200).json({
+        success: true,
+        message: "Logged out successfully."
+    });
+};
+
+export const getMe = async (req, res) => {
+    return res.status(200).json({
+        success: true,
+        user: publicUser(req.user)
+    });
+};
