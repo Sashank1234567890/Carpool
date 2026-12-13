@@ -16,9 +16,9 @@ export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
-                <div className="min-h-screen bg-slate-50 pb-20 sm:pb-8">
+                <div className="min-h-screen bg-slate-50 pb-20 sm:pb-6">
                     <Navbar />
-                    <main className="mx-auto max-w-5xl px-3 py-5 sm:px-4">
+                    <main className="mx-auto max-w-6xl px-3 py-3 sm:px-5 sm:py-4">
                         <Routes>
                             <Route path="/auth" element={<AuthPage />} />
                             <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
