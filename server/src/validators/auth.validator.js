@@ -12,6 +12,7 @@ export const registerSchema = z.object({
         "PREFER_NOT_TO_SAY"
     ]).optional(),
     role: z.enum(["RIDER", "DRIVER"]).optional().default("RIDER"),
+    phone: z.string().trim().regex(/^[0-9]{10,15}$/, "Enter a 10-15 digit phone number").optional(),
     licenseNumber: z.string().trim().min(5).max(30).regex(/^[A-Za-z0-9 -]+$/).optional(),
     licenseDocumentKey: z.string().trim().min(3).max(300).optional(),
     licenseExpiryDate: z.coerce.date().optional()
@@ -35,9 +36,13 @@ export const verifyEmailSchema = z.object({
 });
 
 export const loginSchema = z.object({
-    email: z.string().trim().email().transform(value => value.toLowerCase()),
+    identifier: z.string().trim().min(3).max(120).optional(),
+    email: z.string().trim().email().transform(value => value.toLowerCase()).optional(),
     password: z.string().min(1).max(72)
-});
+}).refine(
+    data => Boolean(data.identifier || data.email),
+    { message: "Email or phone number is required", path: ["identifier"] }
+);
 
 export const resendOtpSchema = z.object({
     email: z.string().trim().email().transform(value => value.toLowerCase())

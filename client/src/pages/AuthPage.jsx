@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { KeyRound, Lock, Mail, ShieldCheck, User } from "lucide-react";
+import { KeyRound, Lock, Mail, Phone, ShieldCheck, User } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { FeatureCarousel } from "../components/FeatureCarousel.jsx";
@@ -13,6 +13,8 @@ export function AuthPage() {
     const [form, setForm] = useState({
         name: "",
         email: "",
+        phone: "",
+        identifier: "",
         password: "",
         age: 18,
         gender: "PREFER_NOT_TO_SAY",
@@ -35,7 +37,7 @@ export function AuthPage() {
         setBusy(true);
         try {
             if (mode === "login") {
-                await login(form.email, form.password);
+                await login(form.identifier, form.password);
                 navigate("/");
             } else if (mode === "register") {
                 await apiFetch("/api/auth/register", {
@@ -43,6 +45,7 @@ export function AuthPage() {
                     body: JSON.stringify({
                         name: form.name,
                         email: form.email,
+                        ...(form.phone ? { phone: form.phone } : {}),
                         password: form.password,
                         age: Number(form.age),
                         gender: form.gender,
@@ -182,13 +185,34 @@ export function AuthPage() {
                         </>
                     )}
 
-                    <div>
-                        <label htmlFor="email" className="block text-xs font-semibold text-slate-700">Email</label>
-                        <div className="relative mt-1">
-                            <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                            <input id="email" type="email" required placeholder="you@example.com" value={form.email} onChange={update("email")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                    {mode === "login" ? (
+                        <div>
+                            <label htmlFor="identifier" className="block text-xs font-semibold text-slate-700">Email or Phone Number</label>
+                            <div className="relative mt-1">
+                                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                <input id="identifier" type="text" required placeholder="you@example.com or 9876543210" value={form.identifier} onChange={update("identifier")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                            </div>
                         </div>
-                    </div>
+                    ) : (
+                        <>
+                            <div>
+                                <label htmlFor="email" className="block text-xs font-semibold text-slate-700">Email</label>
+                                <div className="relative mt-1">
+                                    <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                    <input id="email" type="email" required placeholder="you@example.com" value={form.email} onChange={update("email")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                                </div>
+                            </div>
+                            {mode === "register" && (
+                                <div>
+                                    <label htmlFor="phone" className="block text-xs font-semibold text-slate-700">Phone Number (for login &amp; co-travellers)</label>
+                                    <div className="relative mt-1">
+                                        <Phone className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                        <input id="phone" type="tel" pattern="[0-9]{10,15}" placeholder="9876543210" value={form.phone} onChange={update("phone")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    )}
 
                     {mode !== "otp" && (
                         <div>

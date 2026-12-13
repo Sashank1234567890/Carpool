@@ -22,10 +22,10 @@ export function AuthProvider({ children }) {
         refreshUser();
     }, [refreshUser]);
 
-    const login = async (email, password) => {
+    const login = async (identifier, password) => {
         const res = await apiFetch("/api/auth/login", {
             method: "POST",
-            body: JSON.stringify({ email, password })
+            body: JSON.stringify({ identifier, password })
         });
         setUser(res.user);
         return res.user;

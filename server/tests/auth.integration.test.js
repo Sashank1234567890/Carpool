@@ -238,4 +238,27 @@ describe("Phase 1: Auth, OTP, Student Badge, CSRF & Account Deletion", () => {
             .send({ email: "pdriver@gmail.com", password: "Password123!" });
         expect(okLogin.status).toBe(StatusCodes.OK);
     });
+
+    it("allows login with either email or phone number", async () => {
+        await request(app)
+            .post("/api/auth/register")
+            .send({
+                name: "Phone User",
+                email: "phoneuser@gmail.com",
+                phone: "9876543210",
+                password: "Password123!",
+                age: 22
+            });
+
+        const otp = extractOtp();
+        await request(app)
+            .post("/api/auth/verify-email")
+            .send({ email: "phoneuser@gmail.com", otp });
+
+        const phoneLogin = await request(app)
+            .post("/api/auth/login")
+            .send({ identifier: "9876543210", password: "Password123!" });
+        expect(phoneLogin.status).toBe(StatusCodes.OK);
+        expect(phoneLogin.body.user.email).toBe("phoneuser@gmail.com");
+    });
 });

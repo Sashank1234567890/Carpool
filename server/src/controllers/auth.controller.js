@@ -115,6 +115,7 @@ export const register = async (req, res) => {
             age,
             gender,
             role,
+            phone,
             licenseNumber,
             licenseDocumentKey,
             licenseExpiryDate
@@ -139,6 +140,7 @@ export const register = async (req, res) => {
             passwordHash,
             age,
             gender,
+            phone: phone || null,
             roles: [selectedRole],
             isVerifiedStudent,
             studentDomain
@@ -297,17 +299,19 @@ export const resendOtp = async (req, res) => {
 
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const rawIdentifier = (req.body.identifier || req.body.email || "").trim();
+        const password = req.body.password;
 
-        const user = await User.findOne({
-            email,
-            isDeleted: false
-        }).select("+passwordHash");
+        const query = rawIdentifier.includes("@")
+            ? { email: rawIdentifier.toLowerCase(), isDeleted: false }
+            : { phone: rawIdentifier.replace(/[\s-]/g, ""), isDeleted: false };
+
+        const user = await User.findOne(query).select("+passwordHash +phone");
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid email or password."
+                message: "Invalid credentials."
             });
         }
 
