@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
+import { MessageSquare, PhoneCall } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
 import { ErrorState, LoadingState } from "../components/StateViews.jsx";
 import { CabMap } from "../components/CabMap.jsx";
 import { ChatPanel } from "../components/ChatPanel.jsx";
+import { InAppCallBar } from "../components/InAppCallBar.jsx";
 import { useSocket } from "../hooks/useSocket.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 
@@ -12,8 +14,10 @@ export function TripDetailsPage() {
     const { tripId } = useParams();
     const { user } = useAuth();
     const socket = useSocket();
+    const chatSectionRef = useRef(null);
     const [data, setData] = useState(null);
     const [liveCoords, setLiveCoords] = useState(null);
+    const [activeCall, setActiveCall] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [msg, setMsg] = useState("");
@@ -57,6 +61,19 @@ export function TripDetailsPage() {
             socket.off("cab:location", onLocation);
         };
     }, [data?.isMember, data?.trip?.bookingId, tripId, socket]);
+
+    useEffect(() => {
+        if (!data?.isMember) return;
+        const onOffer = ({ tripId: incomingTripId, fromUserId, fromName, offer }) => {
+            if (incomingTripId === tripId) {
+                setActiveCall({ peerId: fromUserId, peerName: fromName, offer, incoming: true });
+            }
+        };
+        socket.on("call:offer", onOffer);
+        return () => {
+            socket.off("call:offer", onOffer);
+        };
+    }, [data?.isMember, tripId, socket]);
 
     const act = async (url, successText) => {
         setError("");
@@ -116,6 +133,7 @@ export function TripDetailsPage() {
         <div className="space-y-4">
             {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</p>}
             {error && <ErrorState message={error} />}
+            <InAppCallBar socket={socket} tripId={tripId} activeCall={activeCall} onEnd={() => setActiveCall(null)} />
             {hasBlockedMember && (
                 <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-800">
                     Safety notice: A user you blocked (or who blocked you) is in this shared trip.
@@ -219,8 +237,28 @@ export function TripDetailsPage() {
                                         )}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-semibold text-slate-900">₹{share ?? trip.estimatedFare}</span>
+                                    {isMember && m.id !== user?.id && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveCall({ peerId: m.id, peerName: m.name, incoming: false })}
+                                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                                            >
+                                                <PhoneCall className="h-3 w-3" />
+                                                Call
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => chatSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
+                                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                                            >
+                                                <MessageSquare className="h-3 w-3" />
+                                                Message
+                                            </button>
+                                        </>
+                                    )}
                                     {m.id !== user?.id && (
                                         <>
                                             <button type="button" onClick={() => blockMember(m.id)} className="text-[11px] text-slate-500 hover:text-red-600">Block</button>
@@ -234,7 +272,11 @@ export function TripDetailsPage() {
                 </ul>
             </section>
 
-            {isMember && <ChatPanel tripId={trip.id} />}
+            {isMember && (
+                <div ref={chatSectionRef}>
+                    <ChatPanel tripId={trip.id} />
+                </div>
+            )}
 
             {isOwner && requests.length > 0 && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

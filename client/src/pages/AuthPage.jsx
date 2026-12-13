@@ -204,10 +204,21 @@ export function AuthPage() {
                             </div>
                             {mode === "register" && (
                                 <div>
-                                    <label htmlFor="phone" className="block text-xs font-semibold text-slate-700">Phone Number (for login &amp; co-travellers)</label>
+                                    <label htmlFor="phone" className="block text-xs font-semibold text-slate-700">
+                                        Phone Number {form.role === "DRIVER" ? "(Required for Drivers)" : "(Optional)"}
+                                    </label>
                                     <div className="relative mt-1">
                                         <Phone className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                                        <input id="phone" type="tel" pattern="[0-9]{10,15}" placeholder="9876543210" value={form.phone} onChange={update("phone")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                                        <input
+                                            id="phone"
+                                            type="tel"
+                                            required={form.role === "DRIVER"}
+                                            pattern="[0-9]{10,15}"
+                                            placeholder="9876543210"
+                                            value={form.phone}
+                                            onChange={update("phone")}
+                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                        />
                                     </div>
                                 </div>
                             )}

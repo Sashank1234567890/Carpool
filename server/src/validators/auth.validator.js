@@ -18,6 +18,9 @@ export const registerSchema = z.object({
     licenseExpiryDate: z.coerce.date().optional()
 }).superRefine((data, ctx) => {
     if (data.role === "DRIVER") {
+        if (!data.phone) {
+            ctx.addIssue({ code: "custom", path: ["phone"], message: "Phone number is required for drivers" });
+        }
         if (!data.licenseNumber) {
             ctx.addIssue({ code: "custom", path: ["licenseNumber"], message: "Licence number is required for drivers" });
         }

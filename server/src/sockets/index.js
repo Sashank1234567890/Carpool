@@ -205,6 +205,69 @@ export function attachSockets(httpServer) {
                 return ack?.({ ok: false, message: err.message || "Send failed" });
             }
         });
+
+        // Private in-app WebRTC audio call signaling (no phone numbers shared)
+        const verifyTripParticipants = async (tripId, targetUserId) => {
+            const trip = await Trip.findById(tripId).select("memberIds driverId").lean();
+            if (!trip) return false;
+            const allowed = new Set(trip.memberIds.map(id => id.toString()));
+            if (trip.driverId) allowed.add(trip.driverId.toString());
+            return allowed.has(userId) && allowed.has(String(targetUserId));
+        };
+
+        socket.on("call:offer", async ({ tripId, targetUserId, offer }, ack) => {
+            try {
+                if (!(await verifyTripParticipants(tripId, targetUserId))) {
+                    return ack?.({ ok: false, message: "Unauthorized" });
+                }
+                io.to(`user:${targetUserId}`).emit("call:offer", {
+                    tripId,
+                    fromUserId: userId,
+                    fromName: socket.user.name,
+                    offer
+                });
+                return ack?.({ ok: true });
+            } catch {
+                return ack?.({ ok: false, message: "Call offer failed" });
+            }
+        });
+
+        socket.on("call:answer", async ({ tripId, targetUserId, answer }, ack) => {
+            try {
+                if (!(await verifyTripParticipants(tripId, targetUserId))) {
+                    return ack?.({ ok: false, message: "Unauthorized" });
+                }
+                io.to(`user:${targetUserId}`).emit("call:answer", {
+                    tripId,
+                    fromUserId: userId,
+                    answer
+                });
+                return ack?.({ ok: true });
+            } catch {
+                return ack?.({ ok: false, message: "Call answer failed" });
+            }
+        });
+
+        socket.on("call:ice", async ({ tripId, targetUserId, candidate }) => {
+            try {
+                if (!(await verifyTripParticipants(tripId, targetUserId))) return;
+                io.to(`user:${targetUserId}`).emit("call:ice", {
+                    tripId,
+                    fromUserId: userId,
+                    candidate
+                });
+            } catch {
+                // ignore transient ICE errors
+            }
+        });
+
+        socket.on("call:end", ({ tripId, targetUserId }) => {
+            if (!targetUserId) return;
+            io.to(`user:${targetUserId}`).emit("call:end", {
+                tripId,
+                fromUserId: userId
+            });
+        });
     });
 
     ioInstance = io;

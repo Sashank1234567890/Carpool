@@ -200,12 +200,27 @@ describe("Phase 1: Auth, OTP, Student Badge, CSRF & Account Deletion", () => {
         expect(cancelledTrip.status).toBe("CANCELLED");
     });
 
-    it("blocks driver login until admin approves their DriverProfile", async () => {
+    it("blocks driver login until admin approves their DriverProfile and requires phone for drivers", async () => {
+        const noPhoneDriver = await request(app)
+            .post("/api/auth/register")
+            .send({
+                name: "No Phone Driver",
+                email: "nophonedriver@gmail.com",
+                password: "Password123!",
+                age: 29,
+                role: "DRIVER",
+                licenseNumber: "DL01202500010",
+                licenseDocumentKey: "docs/dl-nophone",
+                licenseExpiryDate: new Date(Date.now() + 86400_000 * 365).toISOString()
+            });
+        expect(noPhoneDriver.status).toBe(StatusCodes.BAD_REQUEST);
+
         const regRes = await request(app)
             .post("/api/auth/register")
             .send({
                 name: "Pending Driver",
                 email: "pdriver@gmail.com",
+                phone: "9898989898",
                 password: "Password123!",
                 age: 29,
                 role: "DRIVER",

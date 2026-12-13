@@ -223,4 +223,60 @@ describe("Phase 6: Chat Privacy, Phone Masking, Socket Eviction, Block, Report &
         const u2After = await User.findById(u2._id);
         expect(u2After.suspendedAt).toBeTruthy();
     });
+
+    it("relays private in-app call offers only between accepted trip members without sharing phone numbers", async () => {
+        const owner = await User.create({ name: "Owner", email: "c1@gmail.com", passwordHash: "h", age: 23, phone: "9000000011", roles: ["RIDER"], isEmailVerified: true });
+        const member = await User.create({ name: "Member", email: "c2@gmail.com", passwordHash: "h", age: 23, phone: "9000000022", roles: ["RIDER"], isEmailVerified: true });
+        const outsider = await User.create({ name: "Outsider", email: "c3@gmail.com", passwordHash: "h", age: 23, roles: ["RIDER"], isEmailVerified: true });
+
+        const trip = await Trip.create({
+            ownerId: owner._id,
+            memberIds: [owner._id, member._id],
+            pickup: { name: "Campus", location: { type: "Point", coordinates: [77.13, 28.81] } },
+            destination: { name: "Airport", location: { type: "Point", coordinates: [77.08, 28.55] } },
+            startsAt: new Date(Date.now() + 3600_000),
+            endsAt: new Date(Date.now() + 7200_000),
+            totalSeats: 4,
+            maxBookableSeats: 3,
+            availableSeats: 2,
+            estimatedFare: 600,
+            status: "OPEN"
+        });
+
+        const connectSock = (userId) => new Promise((resolve, reject) => {
+            const c = ioc(`http://localhost:${port}`, {
+                extraHeaders: { cookie: authCookies(userId).cookieHeader },
+                transports: ["websocket"]
+            });
+            c.on("connect", () => resolve(c));
+            c.on("connect_error", reject);
+        });
+
+        const [ownerSock, memberSock, outsiderSock] = await Promise.all([
+            connectSock(owner._id),
+            connectSock(member._id),
+            connectSock(outsider._id)
+        ]);
+
+        // Outsider cannot ring member
+        const badCall = await new Promise((resolve) => {
+            outsiderSock.emit("call:offer", { tripId: trip._id.toString(), targetUserId: member._id.toString(), offer: { sdp: "x" } }, resolve);
+        });
+        expect(badCall.ok).toBe(false);
+
+        // Accepted owner rings member without exposing phone
+        const received = new Promise((resolve) => memberSock.once("call:offer", resolve));
+        const okCall = await new Promise((resolve) => {
+            ownerSock.emit("call:offer", { tripId: trip._id.toString(), targetUserId: member._id.toString(), offer: { type: "offer", sdp: "v=0" } }, resolve);
+        });
+        expect(okCall.ok).toBe(true);
+
+        const payload = await received;
+        expect(payload.fromName).toBe("Owner");
+        expect(payload.phone).toBeUndefined();
+
+        ownerSock.disconnect();
+        memberSock.disconnect();
+        outsiderSock.disconnect();
+    });
 });
