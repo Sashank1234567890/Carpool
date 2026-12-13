@@ -11,6 +11,7 @@ const otpSchema = new mongoose.Schema({
         type: String,
         enum: [
             "EMAIL_VERIFICATION",
+            "COLLEGE_EMAIL_VERIFICATION",
             "PHONE_VERIFICATION",
             "PASSWORD_RESET"
         ],

@@ -22,8 +22,8 @@ router.get("/pending", async (req, res, next) => {
 
 router.patch("/:id/review", async (req, res, next) => {
     try {
-        const { decision, rejectionReason } = reviewStudentVerificationSchema.parse(req.body);
-        const doc = await reviewStudentVerification(req.user._id, req.params.id, decision, rejectionReason);
+        const { decision, rejectionReason, trustDomain } = reviewStudentVerificationSchema.parse(req.body);
+        const doc = await reviewStudentVerification(req.user._id, req.params.id, decision, rejectionReason, trustDomain);
         res.json({ success: true, message: `Student verification ${decision.toLowerCase()}`, data: doc });
     } catch (error) {
         next(error);

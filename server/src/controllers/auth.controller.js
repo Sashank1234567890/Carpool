@@ -8,6 +8,7 @@ import Trip from "../models/Trip.js";
 import Booking from "../models/Booking.js";
 import sendEmail from "../services/email.service.js";
 import { issueCsrfToken } from "../middleware/csrf.middleware.js";
+import { isTrustedIndianCollegeDomain } from "../services/student-verification.service.js";
 
 const OTP_PURPOSE = "EMAIL_VERIFICATION";
 
@@ -80,16 +81,12 @@ const setAuthCookie = (res, token) => {
     );
 };
 
-const getStudentBadgeInfo = (email) => {
-    const domain = (process.env.COLLEGE_EMAIL_DOMAIN || "").trim().toLowerCase();
-    if (!domain) {
-        return { isVerifiedStudent: false, studentDomain: null };
-    }
+const getStudentBadgeInfo = async (email) => {
     const emailDomain = email.split("@")[1]?.toLowerCase() || "";
-    const matches = emailDomain === domain;
+    const matches = await isTrustedIndianCollegeDomain(emailDomain);
     return {
         isVerifiedStudent: matches,
-        studentDomain: matches ? domain : null
+        studentDomain: matches ? emailDomain : null
     };
 };
 
@@ -123,7 +120,7 @@ export const register = async (req, res) => {
 
         const passwordHash = await bcrypt.hash(password, 12);
         const selectedRole = role === "DRIVER" ? "DRIVER" : "RIDER";
-        const { isVerifiedStudent, studentDomain } = getStudentBadgeInfo(email);
+        const { isVerifiedStudent, studentDomain } = await getStudentBadgeInfo(email);
 
         user = await User.create({
             name,
