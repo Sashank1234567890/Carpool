@@ -16,8 +16,8 @@ export function HomePage() {
     const [search, setSearch] = useState({
         destination: "",
         pickup: "",
-        startsAt: new Date(Date.now() + 3600_000),
-        endsAt: new Date(Date.now() + 7200_000),
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 48 * 3600_000),
         seatsNeeded: 1,
         bagsNeeded: 0,
         maxRadiusKm: 30,
@@ -176,7 +176,8 @@ export function HomePage() {
                                     <MapPin className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                                     <input
                                         id="pickup"
-                                        placeholder="e.g. Campus Gate 1"
+                                        list="cabpool-known-locations"
+                                        placeholder="e.g. Meerut or IIT Delhi"
                                         value={search.pickup}
                                         onChange={(e) => setSearch({ ...search, pickup: e.target.value })}
                                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -189,8 +190,9 @@ export function HomePage() {
                                     <MapPin className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-indigo-500" />
                                     <input
                                         id="destination"
+                                        list="cabpool-known-locations"
                                         required
-                                        placeholder="e.g. IGI Airport"
+                                        placeholder="e.g. Panipat, Gurgaon, or IGI Airport"
                                         value={search.destination}
                                         onChange={(e) => setSearch({ ...search, destination: e.target.value })}
                                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -198,6 +200,11 @@ export function HomePage() {
                                 </div>
                             </div>
                         </div>
+                        <datalist id="cabpool-known-locations">
+                            {KNOWN_LOCATIONS.map((loc) => (
+                                <option key={loc.name} value={loc.name} />
+                            ))}
+                        </datalist>
 
                         <div className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 sm:grid-cols-2">
                             <DateTimePicker

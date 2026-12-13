@@ -218,9 +218,19 @@ export function matchTrips(trips, query) {
             const destSeg = distanceToRoutePolylineKm(query.destCoords, waypoints);
             if (destSeg.distanceKm > maxRadiusKm) continue;
         } else {
-            // Fallback text destination match when coordinates aren't supplied
-            const tripDest = (trip.destination?.name || "").trim().toLowerCase();
-            if (destNeedle && !tripDest.includes(destNeedle)) continue;
+            // Fallback text match against destination OR any stopover when coordinates aren't supplied
+            const routeStopNames = [
+                trip.destination?.name,
+                ...(trip.stopovers || []).map((s) => s?.name)
+            ]
+                .filter(Boolean)
+                .map((n) => n.trim().toLowerCase());
+            if (
+                destNeedle &&
+                !routeStopNames.some((n) => n.includes(destNeedle) || destNeedle.includes(n))
+            ) {
+                continue;
+            }
         }
 
         const overlapScore = Math.min(1, overlapMinutes / searchDurationMin);

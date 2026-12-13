@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Clock, MessageSquare, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
+import { resolveLocationCoords } from "../utils/locations.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
 
 export function SearchResultsPage() {
@@ -36,11 +37,17 @@ export function SearchResultsPage() {
         setMsg("");
         setError("");
         try {
+            const customDrop = params.get("destination") || "";
+            const customPickupCoords = resolveLocationCoords(customPickup);
+            const customDropCoords = resolveLocationCoords(customDrop);
             await apiFetch(`/api/trips/${tripId}/join`, {
                 method: "POST",
                 body: JSON.stringify({
                     bags: Number(params.get("bagsNeeded") || 0),
                     customPickup,
+                    customDrop,
+                    ...(customPickupCoords ? { customPickupCoords } : {}),
+                    ...(customDropCoords ? { customDropCoords } : {}),
                     message: joinMessage
                 })
             });
