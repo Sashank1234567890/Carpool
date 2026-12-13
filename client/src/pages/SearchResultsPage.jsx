@@ -74,7 +74,20 @@ export function SearchResultsPage() {
             ) : (
                 <div className="space-y-3">
                     {items.map((item) => (
-                        <div key={item.id} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:shadow-md">
+                        <div
+                            key={item.id}
+                            className={`rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md ${
+                                item.isStudentHighlight
+                                    ? "border-emerald-300 ring-1 ring-emerald-200"
+                                    : "border-slate-200/80 hover:border-indigo-200"
+                            }`}
+                        >
+                            {item.isStudentHighlight && (
+                                <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                    <ShieldCheck className="h-3.5 w-3.5" />
+                                    Highlighted Student Ride • Same Community
+                                </div>
+                            )}
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="flex gap-3">
                                     <div className="flex flex-col items-center pt-1.5">

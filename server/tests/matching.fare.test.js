@@ -183,4 +183,42 @@ describe("Matching & Ranking (pure)", () => {
         expect(weighted).toEqual([600, 300]);
         expect(weighted.reduce((a, b) => a + b, 0)).toBe(900);
     });
+
+    it("highlights and ranks verified student rides first when searcher is a verified student", () => {
+        const publicRide = {
+            _id: "public-ride",
+            ownerId: "u1",
+            ownerIsVerifiedStudent: false,
+            pickup: { name: "IIT Delhi", location: { type: "Point", coordinates: [77.1925, 28.5450] } },
+            destination: { name: "IGI Airport", location: { type: "Point", coordinates: [77.0880, 28.5562] } },
+            startsAt: t(60),
+            endsAt: t(120),
+            totalSeats: 4,
+            availableSeats: 3,
+            availableLuggage: 2,
+            memberIds: ["u1"],
+            status: "OPEN"
+        };
+        const studentRide = {
+            ...publicRide,
+            _id: "student-ride",
+            ownerId: "u2",
+            ownerIsVerifiedStudent: true,
+            studentsOnly: true
+        };
+
+        const ranked = matchTrips([publicRide, studentRide], {
+            now,
+            destination: "IGI Airport",
+            pickupCoords: [77.1925, 28.5450],
+            destCoords: [77.0880, 28.5562],
+            startsAt: t(60),
+            endsAt: t(120),
+            searcherIsStudent: true
+        });
+
+        expect(ranked.map(r => r.trip._id)).toEqual(["student-ride", "public-ride"]);
+        expect(ranked[0].isStudentHighlight).toBe(true);
+        expect(ranked[1].isStudentHighlight).toBe(false);
+    });
 });

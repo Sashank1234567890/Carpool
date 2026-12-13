@@ -4,7 +4,6 @@ import { MapPin, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
-import { CabMap } from "../components/CabMap.jsx";
 import { CabCarousel } from "../components/CabCarousel.jsx";
 import { FeatureCarousel } from "../components/FeatureCarousel.jsx";
 import { DateTimePicker } from "../components/DateTimePicker.jsx";
@@ -36,11 +35,25 @@ export function HomePage() {
         setLoadingCabs(true);
         setCabError("");
         try {
-            const q = new URLSearchParams();
-            if (vType && vType !== "ALL") q.set("vehicleType", vType);
-            if (area.trim()) q.set("area", area.trim());
-            const res = await apiFetch(`/api/drivers/cabs/online?${q.toString()}`);
-            setCabs(res.data || []);
+            const areaCoords = area.trim() ? resolveLocationCoords(area) : null;
+            if (areaCoords) {
+                const maxDist = Number(search.maxRadiusKm) * 1000;
+                const res = await apiFetch(
+                    `/api/drivers/cabs/nearby?lng=${areaCoords[0]}&lat=${areaCoords[1]}&maxDistance=${maxDist}`
+                );
+                const list = res.data || [];
+                setCabs(
+                    vType && vType !== "ALL"
+                        ? list.filter((c) => c.vehicleType === vType)
+                        : list
+                );
+            } else {
+                const q = new URLSearchParams();
+                if (vType && vType !== "ALL") q.set("vehicleType", vType);
+                if (area.trim()) q.set("area", area.trim());
+                const res = await apiFetch(`/api/drivers/cabs/online?${q.toString()}`);
+                setCabs(res.data || []);
+            }
         } catch (err) {
             setCabError(err.message);
         } finally {
@@ -340,30 +353,11 @@ export function HomePage() {
                 {cabError && <ErrorState message={cabError} onRetry={loadCabs} />}
 
                 {loadingCabs ? (
-                    <LoadingState label="Finding online cabs..." />
+                    <LoadingState label="Finding nearby online cabs..." />
                 ) : cabs.length === 0 ? (
-                    <EmptyState title="No cabs online right now" subtitle="You can still search for shared rides above." />
+                    <EmptyState title="No cabs online in this area" subtitle="Try widening your radius or clearing the area filter." />
                 ) : (
-                    <div className="grid gap-4 lg:grid-cols-12">
-                        <div className="space-y-1.5 lg:col-span-5">
-                            <CabMap
-                                height="250px"
-                                markers={cabs
-                                    .filter((c) => c.approximateLocation?.coordinates)
-                                    .map((c) => ({
-                                        coordinates: c.approximateLocation.coordinates,
-                                        label: `${c.vehicleModel} (₹${c.fare}) — approx. area`,
-                                        exact: false
-                                    }))}
-                            />
-                            <p className="text-[11px] text-slate-400">
-                                Approximate cab areas shown for driver privacy until a booking is accepted.
-                            </p>
-                        </div>
-                        <div className="lg:col-span-7">
-                            <CabCarousel cabs={cabs} onBook={bookCab} />
-                        </div>
-                    </div>
+                    <CabCarousel cabs={cabs} onBook={bookCab} />
                 )}
             </section>
         </div>

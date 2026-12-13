@@ -143,10 +143,15 @@ export function matchTrips(trips, query) {
         const totalSeats = Math.max(1, trip.totalSeats || 4);
         const memberScore = Math.min(1, confirmedCount / totalSeats);
 
+        const isStudentRide = Boolean(trip.studentsOnly || trip.ownerIsVerifiedStudent);
+        const isStudentHighlight = Boolean(query.searcherIsStudent && isStudentRide);
+        const studentBoost = isStudentHighlight ? 0.20 : 0;
+
         const score = Number((
             overlapScore * 0.60 +
             pickupScore * 0.25 +
-            memberScore * 0.15
+            memberScore * 0.15 +
+            studentBoost
         ).toFixed(4));
 
         const reasons = [`${overlapMinutes} min overlap`];
@@ -155,6 +160,7 @@ export function matchTrips(trips, query) {
         } else if (pickupDistanceKm !== null) {
             reasons.push(isInBetween ? `${pickupDistanceKm} km from route (in-between)` : `${pickupDistanceKm} km from pickup`);
         }
+        if (isStudentHighlight) reasons.push("verified student ride");
         if (confirmedCount > 1) reasons.push(`${confirmedCount} members confirmed`);
 
         results.push({
@@ -164,6 +170,7 @@ export function matchTrips(trips, query) {
             samePickup,
             pickupDistanceKm,
             isInBetween,
+            isStudentHighlight,
             segmentFraction,
             reason: reasons.join(", ")
         });

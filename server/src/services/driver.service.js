@@ -247,7 +247,8 @@ export async function listNearbyCabs(lng, lat, maxDistanceMeters = 5000) {
       }
     }
   })
-    .select("vehicleModel vehicleType totalSeats luggageCapacity fare location")
+    .populate("driverId", "name ratingAverage ratingCount")
+    .select("vehicleModel vehicleType totalSeats luggageCapacity fare areaName location driverId")
     .limit(30)
     .lean();
 
@@ -258,6 +259,12 @@ export async function listNearbyCabs(lng, lat, maxDistanceMeters = 5000) {
     totalSeats: cab.totalSeats,
     luggageCapacity: cab.luggageCapacity,
     fare: cab.fare,
+    areaName: cab.areaName || "Delhi NCR",
+    driver: {
+      name: cab.driverId?.name || "Verified Driver",
+      ratingAverage: cab.driverId?.ratingAverage || 0,
+      ratingCount: cab.driverId?.ratingCount || 0
+    },
     approximateLocation: cab.location?.coordinates?.length === 2
       ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
       : null

@@ -159,7 +159,7 @@ export async function searchTrips(user, query) {
 
     // Browsing riders see only pickup area, destination, time, free seats, dynamic fare estimate, and match reason
     // — never live cab positions or rider/owner names.
-    const items = paged.map(({ trip, score, overlapMinutes, pickupDistanceKm, isInBetween, segmentFraction, reason }) => {
+    const items = paged.map(({ trip, score, overlapMinutes, pickupDistanceKm, isInBetween, isStudentHighlight, segmentFraction, reason }) => {
         const existingWeights = Array.from({ length: Math.max(1, trip.memberIds?.length || 1) }, () => 1);
         const dynamicShares = splitFareWeighted(trip.estimatedFare, [...existingWeights, segmentFraction]);
         const estimatedRiderFare = dynamicShares[dynamicShares.length - 1];
@@ -177,6 +177,7 @@ export async function searchTrips(user, query) {
             estimatedRiderFare,
             pickupDistanceKm,
             isInBetween,
+            isStudentHighlight: Boolean(isStudentHighlight),
             studentsOnly: Boolean(trip.studentsOnly),
             sameGenderOnly: Boolean(trip.sameGenderOnly),
             score,
