@@ -1,13 +1,100 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, CarFront, CheckCircle2, Gauge, MapPin, PlusCircle, Power, Route, Users } from "lucide-react";
+import {
+    DndContext,
+    closestCenter,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors
+} from "@dnd-kit/core";
+import {
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+    ArrowRight,
+    CarFront,
+    GripVertical,
+    MapPin,
+    Plus,
+    PlusCircle,
+    Power,
+    Repeat,
+    Route,
+    Trash2,
+    Users,
+    Wallet
+} from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
 import { resolveLocationCoords } from "../utils/locations.js";
 import { DateTimePicker } from "../components/DateTimePicker.jsx";
 import { ImageUploader } from "../components/ImageUploader.jsx";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
 import { useAuth } from "../hooks/useAuth.jsx";
+import {
+    Badge,
+    Button,
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+    Checkbox,
+    EmptyState,
+    ErrorState,
+    Input,
+    PageHeader,
+    Select,
+    Skeleton,
+    StatCard,
+    Tabs,
+    TabsContent,
+    TabsList,
+    TabsTrigger,
+    toast
+} from "../components/ui/index.js";
+
+function SortableStopoverRow({ item, onRemove }) {
+    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: item.id });
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition
+    };
+
+    return (
+        <div
+            ref={setNodeRef}
+            style={style}
+            className="flex items-center justify-between gap-2 rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs"
+        >
+            <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    aria-label={`Reorder ${item.name}`}
+                    className="cursor-grab text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    {...attributes}
+                    {...listeners}
+                >
+                    <GripVertical className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span className="font-medium text-[var(--text-primary)]">{item.name}</span>
+            </div>
+            <button
+                type="button"
+                aria-label={`Remove ${item.name}`}
+                onClick={() => onRemove(item.id)}
+                className="text-[var(--text-muted)] hover:text-[var(--danger)]"
+            >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+        </div>
+    );
+}
 
 export function DriverPage() {
     const { user, refreshUser } = useAuth();
@@ -16,7 +103,12 @@ export function DriverPage() {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [msg, setMsg] = useState("");
+    const [publishing, setPublishing] = useState(false);
+
+    const [stopoverInput, setStopoverInput] = useState("");
+    const [stopovers, setStopovers] = useState([]);
+    const [repeatDays, setRepeatDays] = useState(1);
+    const [isMultiDate, setIsMultiDate] = useState(false);
 
     const [rideForm, setRideForm] = useState({
         pickupName: "IIT Delhi",
@@ -35,11 +127,17 @@ export function DriverPage() {
         vehicleNumber: "",
         vehicleModel: "",
         vehicleType: "SEDAN",
+        color: "White",
         totalSeats: 4,
         luggageCapacity: 2,
         fare: 500,
         rcDocumentKey: ""
     });
+
+    const sensors = useSensors(
+        useSensor(PointerSensor),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
 
     const load = async () => {
         setLoading(true);
@@ -64,52 +162,107 @@ export function DriverPage() {
         load();
     }, []);
 
+    const addStopover = () => {
+        const clean = stopoverInput.trim();
+        if (!clean || stopovers.length >= 5) return;
+        setStopovers((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, name: clean }]);
+        setStopoverInput("");
+    };
+
+    const handleDragEnd = (event) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            setStopovers((items) => {
+                const oldIndex = items.findIndex((i) => i.id === active.id);
+                const newIndex = items.findIndex((i) => i.id === over.id);
+                return arrayMove(items, oldIndex, newIndex);
+            });
+        }
+    };
+
     const publishRide = async (e) => {
         e.preventDefault();
-        setError("");
-        setMsg("");
+        setPublishing(true);
         try {
             const pickupCoords = resolveLocationCoords(rideForm.pickupName) || [77.1925, 28.5450];
             const destCoords = resolveLocationCoords(rideForm.destName) || [77.0880, 28.5562];
+            const stopoverPoints = stopovers.map((s) => ({
+                name: s.name,
+                coordinates: resolveLocationCoords(s.name) || pickupCoords
+            }));
 
-            await apiFetch("/api/trips", {
-                method: "POST",
-                body: JSON.stringify({
-                    pickup: { name: rideForm.pickupName, coordinates: pickupCoords },
-                    destination: { name: rideForm.destName, coordinates: destCoords },
-                    startsAt: rideForm.startsAt.toISOString(),
-                    endsAt: rideForm.endsAt.toISOString(),
-                    totalSeats: Number(rideForm.totalSeats),
-                    luggageCapacity: Number(rideForm.luggageCapacity),
-                    estimatedFare: Number(rideForm.estimatedFare),
-                    maxPickupDistance: Number(rideForm.maxPickupDistance),
-                    bookingMode: rideForm.bookingMode,
-                    notes: rideForm.notes
-                })
-            });
-            setMsg("Ride published! Riders within your detour radius can now request to join.");
+            const basePayload = {
+                pickup: { name: rideForm.pickupName, coordinates: pickupCoords },
+                destination: { name: rideForm.destName, coordinates: destCoords },
+                stopovers: stopoverPoints,
+                startsAt: rideForm.startsAt.toISOString(),
+                endsAt: rideForm.endsAt.toISOString(),
+                totalSeats: Number(rideForm.totalSeats),
+                luggageCapacity: Number(rideForm.luggageCapacity),
+                estimatedFare: Number(rideForm.estimatedFare),
+                maxPickupDistance: Number(rideForm.maxPickupDistance),
+                bookingMode: rideForm.bookingMode,
+                notes: rideForm.notes
+            };
+
+            if (isMultiDate && Number(repeatDays) > 1) {
+                const dates = Array.from({ length: Math.min(10, Number(repeatDays)) }, (_, idx) => {
+                    const d = new Date(rideForm.startsAt);
+                    d.setDate(d.getDate() + idx);
+                    return d.toISOString();
+                });
+                await apiFetch("/api/trips/multi-date", {
+                    method: "POST",
+                    body: JSON.stringify({ ...basePayload, dates })
+                });
+                toast.success(`Published ${dates.length} rides from ${rideForm.pickupName} to ${rideForm.destName}!`);
+            } else {
+                await apiFetch("/api/trips", {
+                    method: "POST",
+                    body: JSON.stringify(basePayload)
+                });
+                toast.success(`Ride published: ${rideForm.pickupName} → ${rideForm.destName}`);
+            }
+
+            setStopovers([]);
             await load();
         } catch (err) {
-            setError(err.message);
+            toast.error(err.message);
+        } finally {
+            setPublishing(false);
+        }
+    };
+
+    const publishReturnRide = async (trip) => {
+        try {
+            const returnStart = new Date(new Date(trip.endsAt || trip.startsAt).getTime() + 3600_000);
+            const returnEnd = new Date(returnStart.getTime() + 3600_000);
+            await apiFetch(`/api/trips/${trip._id}/return`, {
+                method: "POST",
+                body: JSON.stringify({
+                    startsAt: returnStart.toISOString(),
+                    endsAt: returnEnd.toISOString()
+                })
+            });
+            toast.success("Return ride published!");
+            await load();
+        } catch (err) {
+            toast.error(err.message);
         }
     };
 
     const cancelRide = async (tripId) => {
-        setError("");
-        setMsg("");
         try {
             await apiFetch(`/api/trips/${tripId}/cancel`, { method: "POST", body: JSON.stringify({}) });
-            setMsg("Ride cancelled and all members/requesters have been notified.");
+            toast.success("Ride cancelled and members notified.");
             await load();
         } catch (err) {
-            setError(err.message);
+            toast.error(err.message);
         }
     };
 
     const addVehicle = async (e) => {
         e.preventDefault();
-        setError("");
-        setMsg("");
         try {
             await apiFetch("/api/drivers/vehicles", {
                 method: "POST",
@@ -120,18 +273,15 @@ export function DriverPage() {
                     fare: Number(cabForm.fare)
                 })
             });
-            setMsg("Vehicle submitted for admin approval.");
+            toast.success("Vehicle submitted for admin approval.");
             await load();
         } catch (err) {
-            setError(err.message);
+            toast.error(err.message);
         }
     };
 
     const toggleOnline = async (cab) => {
-        setError("");
-        setMsg("");
         const nextOnline = !cab.isOnline;
-
         const sendUpdate = async (coords) => {
             try {
                 await apiFetch(`/api/drivers/vehicles/${cab._id}`, {
@@ -141,10 +291,10 @@ export function DriverPage() {
                         ...(coords ? { lng: coords.longitude, lat: coords.latitude } : {})
                     })
                 });
-                setMsg(nextOnline ? "Cab is now online." : "Cab is offline and location cleared.");
+                toast.success(nextOnline ? "Cab is now online." : "Cab is offline.");
                 await load();
             } catch (err) {
-                setError(err.message);
+                toast.error(err.message);
             }
         };
 
@@ -160,276 +310,435 @@ export function DriverPage() {
     };
 
     const updateBooking = async (bookingId, status) => {
-        setError("");
         try {
             await apiFetch(`/api/bookings/${bookingId}/status`, {
                 method: "PATCH",
                 body: JSON.stringify({ status })
             });
+            toast.success(`Booking marked ${status}`);
             await load();
         } catch (err) {
-            setError(err.message);
+            toast.error(err.message);
         }
     };
 
-    if (loading) return <LoadingState label="Loading driver studio..." />;
+    if (loading) {
+        return (
+            <div className="space-y-4">
+                <Skeleton className="h-10 w-56" />
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                </div>
+                <Skeleton className="h-64" />
+            </div>
+        );
+    }
+
+    if (error) {
+        return <ErrorState message={error} onRetry={load} />;
+    }
 
     const profile = verification?.profile;
     const vehicles = verification?.vehicles || [];
+    const completedEarnings = bookings
+        .filter((b) => b.status === "COMPLETED")
+        .reduce((acc, b) => acc + (b.estimatedFare || 0), 0);
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h1 className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900">
-                        <Gauge className="h-5 w-5 text-indigo-600" />
-                        Driver Studio
-                    </h1>
-                    <p className="text-xs text-slate-500">Publish your A → B route, choose how far you can detour, and manage riders.</p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Licence: {profile?.verificationStatus || "APPROVED"}
-                </span>
+        <div className="space-y-6">
+            <PageHeader
+                title="Driver Studio"
+                description="Publish rides from Location A to Location B with stopovers, detour radius, and instant or approval booking."
+                badge={
+                    <Badge variant={profile?.verificationStatus === "APPROVED" ? "open" : "pending"}>
+                        Licence: {profile?.verificationStatus || "PENDING"}
+                    </Badge>
+                }
+            />
+
+            <div className="grid gap-4 sm:grid-cols-3">
+                <StatCard label="Published A → B Rides" value={trips.length} icon={Route} />
+                <StatCard label="Approved Vehicles" value={vehicles.filter((v) => v.verificationStatus === "APPROVED").length} icon={CarFront} />
+                <StatCard label="Completed Earnings (est.)" value={`₹${completedEarnings}`} icon={Wallet} />
             </div>
 
-            {msg && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{msg}</p>}
-            {error && <ErrorState message={error} onRetry={load} />}
+            <Tabs defaultValue="publish">
+                <TabsList>
+                    <TabsTrigger value="publish">Publish A → B Ride</TabsTrigger>
+                    <TabsTrigger value="vehicles">Vehicles & Photos</TabsTrigger>
+                    <TabsTrigger value="bookings">Direct Bookings ({bookings.length})</TabsTrigger>
+                </TabsList>
 
-            <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-3">
-                <h2 className="text-sm font-bold text-slate-900">Driver Onboarding Checklist</h2>
-                <div className="grid gap-2.5 sm:grid-cols-4 text-xs">
-                    {[
-                        ["Profile Photo", user?.photoStatus || (user?.profilePhoto ? "PENDING" : "MISSING")],
-                        ["Licence", profile?.verificationStatus || "MISSING"],
-                        ["Vehicle Details", vehicles.length > 0 ? vehicles[0].verificationStatus : "MISSING"],
-                        ["Car Photos", vehicles.some(v => v.photos?.length > 0) ? (vehicles[0].photoStatus || "PENDING") : "MISSING"]
-                    ].map(([title, st]) => (
-                        <div key={title} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
-                            <p className="font-semibold text-slate-700">{title}</p>
-                            <p className={`mt-1 font-bold ${st === "APPROVED" ? "text-emerald-600" : st === "MISSING" || st === "REJECTED" ? "text-red-600" : "text-amber-600"}`}>{st}</p>
-                        </div>
-                    ))}
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <ImageUploader
-                        endpoint="/api/media/profile-photo"
-                        label="Upload Driver Profile Photo"
-                        onUploaded={() => { setMsg("Profile photo uploaded!"); refreshUser(); load(); }}
-                    />
-                    {vehicles[0] && (
-                        <ImageUploader
-                            endpoint={`/api/media/cab-photo/${vehicles[0]._id}`}
-                            label={`Upload Photo for ${vehicles[0].vehicleModel}`}
-                            onUploaded={() => { setMsg("Cab photo uploaded!"); load(); }}
-                        />
-                    )}
-                </div>
-            </section>
-
-            <div className="grid gap-4 lg:grid-cols-12">
-                <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-6">
-                    <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                        <Route className="h-4 w-4 text-indigo-600" />
-                        Publish a Ride (Point A → Point B)
-                    </h2>
-                    <form onSubmit={publishRide} className="mt-3.5 space-y-3">
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700">From (Point A)</label>
-                                <input required value={rideForm.pickupName} onChange={(e) => setRideForm({ ...rideForm, pickupName: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700">To (Point B)</label>
-                                <input required value={rideForm.destName} onChange={(e) => setRideForm({ ...rideForm, destName: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-                            </div>
-                        </div>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <DateTimePicker id="dStart" label="Departure" value={rideForm.startsAt} onChange={(d) => setRideForm({ ...rideForm, startsAt: d })} />
-                            <DateTimePicker id="dEnd" label="Arrival" value={rideForm.endsAt} onChange={(d) => setRideForm({ ...rideForm, endsAt: d })} />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                            <div>
-                                <label className="block text-[11px] font-semibold text-slate-700">Seats</label>
-                                <input type="number" min={2} max={12} value={rideForm.totalSeats} onChange={(e) => setRideForm({ ...rideForm, totalSeats: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm" />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-semibold text-slate-700">Bags</label>
-                                <input type="number" min={0} max={20} value={rideForm.luggageCapacity} onChange={(e) => setRideForm({ ...rideForm, luggageCapacity: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm" />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-semibold text-slate-700">Total Fare (₹)</label>
-                                <input type="number" min={0} value={rideForm.estimatedFare} onChange={(e) => setRideForm({ ...rideForm, estimatedFare: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm" />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-semibold text-slate-700">Detour Max</label>
-                                <select value={rideForm.maxPickupDistance} onChange={(e) => setRideForm({ ...rideForm, maxPickupDistance: Number(e.target.value) })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm">
-                                    <option value={5}>5 km</option>
-                                    <option value={10}>10 km</option>
-                                    <option value={15}>15 km</option>
-                                    <option value={20}>20 km</option>
-                                    <option value={30}>30 km</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                            <select value={rideForm.bookingMode} onChange={(e) => setRideForm({ ...rideForm, bookingMode: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-                                <option value="APPROVAL">Request Mode (Review riders)</option>
-                                <option value="INSTANT">Instant Booking (Auto-confirm)</option>
-                            </select>
-                            <input placeholder="Notes (e.g. AC on, highway route)" value={rideForm.notes} onChange={(e) => setRideForm({ ...rideForm, notes: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-                        </div>
-
-                        <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-indigo-700 hover:to-violet-700">
-                            Publish Ride
-                        </button>
-                    </form>
-                </section>
-
-                <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-6">
-                    <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                        <Users className="h-4 w-4 text-indigo-600" />
-                        My Published Rides ({trips.length})
-                    </h2>
-                    {trips.length === 0 ? (
-                        <EmptyState title="No published rides yet" subtitle="Publish your A → B route on the left so co-travellers can request seats." />
-                    ) : (
-                        <div className="space-y-2.5">
-                            {trips.map((t) => (
-                                <div key={t._id} className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3.5">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <p className="flex items-center gap-1 text-sm font-bold text-slate-900">
-                                                <span>{t.pickup?.name}</span>
-                                                <ArrowRight className="h-3.5 w-3.5 text-indigo-500" />
-                                                <span>{t.destination?.name}</span>
-                                            </p>
-                                            <p className="mt-0.5 text-xs text-slate-500">
-                                                {formatIST(t.startsAt)} • {t.availableSeats}/{t.totalSeats} seats left • ₹{t.estimatedFare}
-                                            </p>
-                                        </div>
-                                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs">
-                                            {t.status}
-                                        </span>
+                <TabsContent value="publish">
+                    <div className="grid gap-6 lg:grid-cols-12">
+                        <Card className="lg:col-span-6">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Route className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                                    Publish Route (Point A → Point B)
+                                </CardTitle>
+                                <CardDescription>Co-travellers along your route or within your detour radius can join.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form onSubmit={publishRide} className="space-y-4">
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Input
+                                            label="From (Location A)"
+                                            required
+                                            value={rideForm.pickupName}
+                                            onChange={(e) => setRideForm({ ...rideForm, pickupName: e.target.value })}
+                                        />
+                                        <Input
+                                            label="To (Location B)"
+                                            required
+                                            value={rideForm.destName}
+                                            onChange={(e) => setRideForm({ ...rideForm, destName: e.target.value })}
+                                        />
                                     </div>
 
-                                    <div className="mt-2.5 flex flex-wrap gap-2">
-                                        <Link to={`/trips/${t._id}`} className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
-                                            Manage Requests &amp; Chat
-                                        </Link>
-                                        {["OPEN", "FULL"].includes(t.status) && (
-                                            <button type="button" onClick={() => cancelRide(t._id)} className="rounded-xl border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">
-                                                Cancel Ride
-                                            </button>
+                                    {/* Sortable Stopovers */}
+                                    <div className="space-y-2">
+                                        <div className="flex items-end gap-2">
+                                            <Input
+                                                label="Optional Stopovers (drag to reorder)"
+                                                placeholder="e.g. Hauz Khas, Dhaula Kuan"
+                                                value={stopoverInput}
+                                                onChange={(e) => setStopoverInput(e.target.value)}
+                                            />
+                                            <Button type="button" variant="outline" size="md" onClick={addStopover}>
+                                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                                Add
+                                            </Button>
+                                        </div>
+                                        {stopovers.length > 0 && (
+                                            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                                                <SortableContext items={stopovers.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+                                                    <div className="space-y-1.5">
+                                                        {stopovers.map((item) => (
+                                                            <SortableStopoverRow
+                                                                key={item.id}
+                                                                item={item}
+                                                                onRemove={(id) => setStopovers((prev) => prev.filter((x) => x.id !== id))}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </SortableContext>
+                                            </DndContext>
                                         )}
                                     </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
-            </div>
 
-            <div className="grid gap-4 lg:grid-cols-12">
-                {profile?.verificationStatus === "APPROVED" && (
-                    <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-6">
-                        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                            <CarFront className="h-4 w-4 text-indigo-600" />
-                            My Cabs ({vehicles.length})
-                        </h2>
-
-                        <div className="space-y-2">
-                            {vehicles.map((cab) => (
-                                <div key={cab._id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3">
-                                    <div>
-                                        <p className="text-sm font-bold text-slate-900">{cab.vehicleModel} <span className="text-xs font-medium text-slate-500">({cab.vehicleNumber})</span></p>
-                                        <p className="text-xs text-slate-500">{cab.verificationStatus} • ₹{cab.fare} • {cab.totalSeats} seats</p>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <DateTimePicker
+                                            id="dStart"
+                                            label="Departure"
+                                            value={rideForm.startsAt}
+                                            onChange={(d) => setRideForm({ ...rideForm, startsAt: d })}
+                                        />
+                                        <DateTimePicker
+                                            id="dEnd"
+                                            label="Arrival"
+                                            value={rideForm.endsAt}
+                                            onChange={(d) => setRideForm({ ...rideForm, endsAt: d })}
+                                        />
                                     </div>
-                                    {cab.verificationStatus === "APPROVED" && (
-                                        <button
-                                            type="button"
-                                            onClick={() => toggleOnline(cab)}
-                                            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white ${cab.isOnline ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-600 hover:bg-slate-700"}`}
+
+                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                        <Input
+                                            label="Seats"
+                                            type="number"
+                                            min={2}
+                                            max={12}
+                                            value={rideForm.totalSeats}
+                                            onChange={(e) => setRideForm({ ...rideForm, totalSeats: e.target.value })}
+                                        />
+                                        <Input
+                                            label="Bags"
+                                            type="number"
+                                            min={0}
+                                            max={20}
+                                            value={rideForm.luggageCapacity}
+                                            onChange={(e) => setRideForm({ ...rideForm, luggageCapacity: e.target.value })}
+                                        />
+                                        <Input
+                                            label="Fare (₹)"
+                                            type="number"
+                                            min={0}
+                                            value={rideForm.estimatedFare}
+                                            onChange={(e) => setRideForm({ ...rideForm, estimatedFare: e.target.value })}
+                                        />
+                                        <Select
+                                            label="Detour Max"
+                                            value={rideForm.maxPickupDistance}
+                                            onChange={(e) => setRideForm({ ...rideForm, maxPickupDistance: Number(e.target.value) })}
                                         >
-                                            <Power className="h-3.5 w-3.5" />
-                                            {cab.isOnline ? "Online" : "Go Online"}
-                                        </button>
+                                            <option value={5}>5 km</option>
+                                            <option value={10}>10 km</option>
+                                            <option value={15}>15 km</option>
+                                            <option value={20}>20 km</option>
+                                            <option value={30}>30 km</option>
+                                        </Select>
+                                    </div>
+
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Select
+                                            label="Booking Mode"
+                                            value={rideForm.bookingMode}
+                                            onChange={(e) => setRideForm({ ...rideForm, bookingMode: e.target.value })}
+                                        >
+                                            <option value="APPROVAL">Request Mode (Review riders)</option>
+                                            <option value="INSTANT">Instant Booking (Auto-confirm)</option>
+                                        </Select>
+                                        <Input
+                                            label="Route Notes"
+                                            placeholder="AC on, highway route"
+                                            value={rideForm.notes}
+                                            onChange={(e) => setRideForm({ ...rideForm, notes: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface-subtle)]/50 px-3 py-2.5">
+                                        <Checkbox
+                                            label="Publish across multiple consecutive days"
+                                            checked={isMultiDate}
+                                            onCheckedChange={(v) => setIsMultiDate(Boolean(v))}
+                                        />
+                                        {isMultiDate && (
+                                            <div className="w-28">
+                                                <Input
+                                                    aria-label="Number of days"
+                                                    type="number"
+                                                    min={2}
+                                                    max={10}
+                                                    value={repeatDays}
+                                                    onChange={(e) => setRepeatDays(e.target.value)}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <Button type="submit" className="w-full" loading={publishing}>
+                                        Publish A → B Ride
+                                    </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="lg:col-span-6">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Users className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                                    My Published Rides ({trips.length})
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {trips.length === 0 ? (
+                                    <EmptyState
+                                        title="No published rides yet"
+                                        description="Publish your A → B route on the left so riders can book seats."
+                                    />
+                                ) : (
+                                    <div className="space-y-3">
+                                        {trips.map((t) => (
+                                            <div key={t._id} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)]/40 p-3.5 space-y-2">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div>
+                                                        <p className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-primary)]">
+                                                            <span>{t.pickup?.name}</span>
+                                                            <ArrowRight className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+                                                            <span>{t.destination?.name}</span>
+                                                        </p>
+                                                        {t.stopovers?.length > 0 && (
+                                                            <p className="text-[11px] text-[var(--text-secondary)]">
+                                                                Via: {t.stopovers.map((s) => s.name).join(" · ")}
+                                                            </p>
+                                                        )}
+                                                        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                                                            {formatIST(t.startsAt)} · {t.availableSeats}/{t.totalSeats} seats left · ₹{t.estimatedFare}
+                                                        </p>
+                                                    </div>
+                                                    <Badge variant={t.status === "OPEN" ? "open" : t.status === "FULL" ? "full" : "cancelled"}>
+                                                        {t.status}
+                                                    </Badge>
+                                                </div>
+
+                                                <div className="flex flex-wrap gap-2 pt-1">
+                                                    <Link to={`/trips/${t._id}`}>
+                                                        <Button size="sm">Manage & Chat</Button>
+                                                    </Link>
+                                                    {["OPEN", "FULL"].includes(t.status) && (
+                                                        <>
+                                                            <Button size="sm" variant="outline" onClick={() => publishReturnRide(t)}>
+                                                                <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                Return Ride
+                                                            </Button>
+                                                            <Button size="sm" variant="danger" onClick={() => cancelRide(t._id)}>
+                                                                Cancel
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="vehicles">
+                    <div className="space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Driver Onboarding Checklist</CardTitle>
+                                <CardDescription>Upload your profile photo and car photos (with visible plate) for verification.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid gap-3 sm:grid-cols-4">
+                                    {[
+                                        ["Profile Photo", user?.photoStatus || (user?.profilePhoto ? "PENDING" : "MISSING")],
+                                        ["Licence", profile?.verificationStatus || "MISSING"],
+                                        ["Vehicle Details", vehicles.length > 0 ? vehicles[0].verificationStatus : "MISSING"],
+                                        ["Car Photos", vehicles.some((v) => v.photos?.length > 0) ? (vehicles[0].photoStatus || "PENDING") : "MISSING"]
+                                    ].map(([label, st]) => (
+                                        <div key={label} className="rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                                            <p className="text-xs font-semibold text-[var(--text-secondary)]">{label}</p>
+                                            <div className="mt-1.5">
+                                                <Badge variant={st === "APPROVED" ? "open" : st === "MISSING" || st === "REJECTED" ? "cancelled" : "pending"}>
+                                                    {st}
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <ImageUploader
+                                        endpoint="/api/media/profile-photo"
+                                        label="Driver Profile Photo"
+                                        enableCrop
+                                        onUploaded={() => { refreshUser(); load(); }}
+                                    />
+                                    {vehicles[0] && (
+                                        <ImageUploader
+                                            endpoint={`/api/media/cab-photo/${vehicles[0]._id}`}
+                                            label={`Car Photo (${vehicles[0].vehicleModel})`}
+                                            onUploaded={load}
+                                        />
                                     )}
                                 </div>
-                            ))}
-                        </div>
+                            </CardContent>
+                        </Card>
 
-                        <form onSubmit={addVehicle} className="space-y-2 border-t border-slate-100 pt-3">
-                            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                                <PlusCircle className="h-3.5 w-3.5 text-indigo-600" />
-                                Add Another Cab
-                            </p>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                <input required placeholder="Vehicle Number" value={cabForm.vehicleNumber} onChange={(e) => setCabForm({ ...cabForm, vehicleNumber: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-                                <input required placeholder="Model (e.g. Dzire)" value={cabForm.vehicleModel} onChange={(e) => setCabForm({ ...cabForm, vehicleModel: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-                            </div>
-                            <div className="grid grid-cols-3 gap-2">
-                                <select value={cabForm.vehicleType} onChange={(e) => setCabForm({ ...cabForm, vehicleType: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm">
-                                    <option value="HATCHBACK">Hatchback</option>
-                                    <option value="SEDAN">Sedan</option>
-                                    <option value="SUV">SUV</option>
-                                </select>
-                                <input type="number" min={2} max={12} value={cabForm.totalSeats} onChange={(e) => setCabForm({ ...cabForm, totalSeats: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm" />
-                                <input type="number" min={0} placeholder="Fare ₹" value={cabForm.fare} onChange={(e) => setCabForm({ ...cabForm, fare: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm" />
-                            </div>
-                            <input required placeholder="RC Document Key" value={cabForm.rcDocumentKey} onChange={(e) => setCabForm({ ...cabForm, rcDocumentKey: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-                            <button type="submit" className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-                                Add Vehicle
-                            </button>
-                        </form>
-                    </section>
-                )}
+                        {profile?.verificationStatus === "APPROVED" && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <CarFront className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                                        My Vehicles ({vehicles.length})
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {vehicles.map((cab) => (
+                                            <div key={cab._id} className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border)] p-3.5">
+                                                <div>
+                                                    <p className="text-sm font-bold text-[var(--text-primary)]">{cab.vehicleModel} ({cab.color || "Standard"})</p>
+                                                    <p className="text-xs text-[var(--text-muted)]">{cab.vehicleNumber} · {cab.verificationStatus} · ₹{cab.fare}</p>
+                                                </div>
+                                                {cab.verificationStatus === "APPROVED" && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant={cab.isOnline ? "primary" : "outline"}
+                                                        onClick={() => toggleOnline(cab)}
+                                                    >
+                                                        <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {cab.isOnline ? "Online" : "Go Online"}
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
 
-                <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-6">
-                    <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                        <MapPin className="h-4 w-4 text-indigo-600" />
-                        Direct Cab Bookings ({bookings.length})
-                    </h2>
-                    {bookings.length === 0 ? (
-                        <EmptyState title="No direct bookings yet" />
-                    ) : (
-                        <div className="space-y-2.5">
-                            {bookings.map((b) => (
-                                <div key={b._id} className="rounded-2xl border border-slate-200/70 p-3">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <p className="text-sm font-bold text-slate-900">{b.pickup?.name} → {b.drop?.name}</p>
-                                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">{b.status}</span>
-                                    </div>
-                                    <p className="mt-1 text-xs text-slate-500">{formatIST(b.startsAt)} • ₹{b.estimatedFare}</p>
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        {b.status === "REQUESTED" && (
-                                            <>
-                                                <button type="button" onClick={() => updateBooking(b._id, "ACCEPTED")} className="rounded-xl bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">Accept</button>
-                                                <button type="button" onClick={() => updateBooking(b._id, "REJECTED")} className="rounded-xl border border-slate-200 px-3 py-1 text-xs font-semibold">Reject</button>
-                                            </>
-                                        )}
-                                        {b.status === "ACCEPTED" && (
-                                            <>
-                                                <button type="button" onClick={() => updateBooking(b._id, "ARRIVING")} className="rounded-xl bg-indigo-600 px-3 py-1 text-xs font-semibold text-white">Mark Arriving</button>
-                                                <button type="button" onClick={() => updateBooking(b._id, "CANCELLED")} className="rounded-xl border border-red-200 px-3 py-1 text-xs font-semibold text-red-600">Cancel</button>
-                                            </>
-                                        )}
-                                        {b.status === "ARRIVING" && (
-                                            <button type="button" onClick={() => updateBooking(b._id, "ONGOING")} className="rounded-xl bg-indigo-600 px-3 py-1 text-xs font-semibold text-white">Start Ride</button>
-                                        )}
-                                        {b.status === "ONGOING" && (
-                                            <button type="button" onClick={() => updateBooking(b._id, "COMPLETED")} className="rounded-xl bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">Complete</button>
-                                        )}
-                                    </div>
+                                    <form onSubmit={addVehicle} className="space-y-3 border-t border-[var(--border)] pt-4">
+                                        <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
+                                            <PlusCircle className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                                            Register Another Vehicle
+                                        </p>
+                                        <div className="grid gap-3 sm:grid-cols-3">
+                                            <Input label="Vehicle Number" required value={cabForm.vehicleNumber} onChange={(e) => setCabForm({ ...cabForm, vehicleNumber: e.target.value })} />
+                                            <Input label="Model" required placeholder="Swift Dzire" value={cabForm.vehicleModel} onChange={(e) => setCabForm({ ...cabForm, vehicleModel: e.target.value })} />
+                                            <Input label="Color" value={cabForm.color} onChange={(e) => setCabForm({ ...cabForm, color: e.target.value })} />
+                                        </div>
+                                        <div className="grid gap-3 sm:grid-cols-4">
+                                            <Select label="Type" value={cabForm.vehicleType} onChange={(e) => setCabForm({ ...cabForm, vehicleType: e.target.value })}>
+                                                <option value="HATCHBACK">Hatchback</option>
+                                                <option value="SEDAN">Sedan</option>
+                                                <option value="SUV">SUV</option>
+                                            </Select>
+                                            <Input label="Seats" type="number" min={2} max={12} value={cabForm.totalSeats} onChange={(e) => setCabForm({ ...cabForm, totalSeats: e.target.value })} />
+                                            <Input label="Base Fare (₹)" type="number" min={0} value={cabForm.fare} onChange={(e) => setCabForm({ ...cabForm, fare: e.target.value })} />
+                                            <Input label="RC Key" required value={cabForm.rcDocumentKey} onChange={(e) => setCabForm({ ...cabForm, rcDocumentKey: e.target.value })} />
+                                        </div>
+                                        <Button type="submit" size="sm">Add Vehicle</Button>
+                                    </form>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="bookings">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <MapPin className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                                Direct Cab Bookings
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {bookings.length === 0 ? (
+                                <EmptyState title="No direct bookings yet" description="Incoming private or shareable cab bookings will appear here." />
+                            ) : (
+                                <div className="space-y-3">
+                                    {bookings.map((b) => (
+                                        <div key={b._id} className="rounded-[var(--radius-card)] border border-[var(--border)] p-3.5 space-y-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="text-sm font-bold text-[var(--text-primary)]">{b.pickup?.name} → {b.drop?.name}</p>
+                                                <Badge variant={b.status === "COMPLETED" ? "open" : b.status === "CANCELLED" ? "cancelled" : "pending"}>
+                                                    {b.status}
+                                                </Badge>
+                                            </div>
+                                            <p className="text-xs text-[var(--text-muted)]">{formatIST(b.startsAt)} · ₹{b.estimatedFare}</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {b.status === "REQUESTED" && (
+                                                    <>
+                                                        <Button size="sm" onClick={() => updateBooking(b._id, "ACCEPTED")}>Accept</Button>
+                                                        <Button size="sm" variant="outline" onClick={() => updateBooking(b._id, "REJECTED")}>Reject</Button>
+                                                    </>
+                                                )}
+                                                {b.status === "ACCEPTED" && (
+                                                    <>
+                                                        <Button size="sm" onClick={() => updateBooking(b._id, "ARRIVING")}>Mark Arriving</Button>
+                                                        <Button size="sm" variant="danger" onClick={() => updateBooking(b._id, "CANCELLED")}>Cancel</Button>
+                                                    </>
+                                                )}
+                                                {b.status === "ARRIVING" && (
+                                                    <Button size="sm" onClick={() => updateBooking(b._id, "ONGOING")}>Start Ride</Button>
+                                                )}
+                                                {b.status === "ONGOING" && (
+                                                    <Button size="sm" onClick={() => updateBooking(b._id, "COMPLETED")}>Complete</Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
-            </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
