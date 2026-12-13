@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
-import { MapPin, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { ArrowRight, Clock, MapPin, RefreshCw, Search, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
+import { formatIST } from "../utils/time.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
-import { CabCarousel } from "../components/CabCarousel.jsx";
 import { FeatureCarousel } from "../components/FeatureCarousel.jsx";
 import { DateTimePicker } from "../components/DateTimePicker.jsx";
 import { KNOWN_LOCATIONS, resolveLocationCoords } from "../utils/locations.js";
@@ -24,46 +24,29 @@ export function HomePage() {
         studentsOnly: false
     });
 
-    const [cabs, setCabs] = useState([]);
-    const [loadingCabs, setLoadingCabs] = useState(true);
-    const [cabError, setCabError] = useState("");
-    const [bookingMsg, setBookingMsg] = useState("");
-    const [vehicleTypeFilter, setVehicleTypeFilter] = useState("ALL");
+    const [rides, setRides] = useState([]);
+    const [loadingRides, setLoadingRides] = useState(true);
+    const [rideError, setRideError] = useState("");
     const [areaFilter, setAreaFilter] = useState("");
 
-    const loadCabs = async (vType = vehicleTypeFilter, area = areaFilter) => {
-        setLoadingCabs(true);
-        setCabError("");
+    const loadRides = async (area = areaFilter) => {
+        setLoadingRides(true);
+        setRideError("");
         try {
-            const areaCoords = area.trim() ? resolveLocationCoords(area) : null;
-            if (areaCoords) {
-                const maxDist = Number(search.maxRadiusKm) * 1000;
-                const res = await apiFetch(
-                    `/api/drivers/cabs/nearby?lng=${areaCoords[0]}&lat=${areaCoords[1]}&maxDistance=${maxDist}`
-                );
-                const list = res.data || [];
-                setCabs(
-                    vType && vType !== "ALL"
-                        ? list.filter((c) => c.vehicleType === vType)
-                        : list
-                );
-            } else {
-                const q = new URLSearchParams();
-                if (vType && vType !== "ALL") q.set("vehicleType", vType);
-                if (area.trim()) q.set("area", area.trim());
-                const res = await apiFetch(`/api/drivers/cabs/online?${q.toString()}`);
-                setCabs(res.data || []);
-            }
+            const q = new URLSearchParams();
+            if (area.trim()) q.set("area", area.trim());
+            const res = await apiFetch(`/api/trips/feed?${q.toString()}`);
+            setRides(res.data || []);
         } catch (err) {
-            setCabError(err.message);
+            setRideError(err.message);
         } finally {
-            setLoadingCabs(false);
+            setLoadingRides(false);
         }
     };
 
     useEffect(() => {
-        if (user) loadCabs();
-    }, [user, vehicleTypeFilter]);
+        if (user) loadRides();
+    }, [user]);
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -287,10 +270,10 @@ export function HomePage() {
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                             <span className="text-[11px] font-semibold text-slate-400">Popular:</span>
                             {[
+                                ["Meerut", "Panipat"],
                                 ["IIT Delhi", "IGI Airport T3"],
-                                ["Hauz Khas", "IGI Airport T3"],
-                                ["DTU Campus", "New Delhi Railway Station"],
-                                ["Connaught Place", "Gurgaon CyberHub"]
+                                ["Noida Sector 62", "Gurgaon CyberHub"],
+                                ["Ghaziabad", "Faridabad"]
                             ].map(([p, d]) => (
                                 <button
                                     key={`${p}-${d}`}
@@ -306,48 +289,27 @@ export function HomePage() {
                 </section>
             </div>
 
-            <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
+            <section className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <h2 className="text-base font-bold text-slate-900">Online Cabs Nearby ({cabs.length})</h2>
+                        <h2 className="text-base font-bold text-slate-900">Upcoming Published Rides ({rides.length})</h2>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                        {["ALL", "HATCHBACK", "SEDAN", "SUV"].map((vt) => (
-                            <button
-                                key={vt}
-                                type="button"
-                                onClick={() => setVehicleTypeFilter(vt)}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                                    vehicleTypeFilter === vt
-                                        ? "bg-indigo-600 text-white"
-                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
-                            >
-                                {vt}
-                            </button>
-                        ))}
                         <input
                             list="cab-areas"
-                            placeholder="Filter area..."
+                            placeholder="Filter city or stopover..."
                             value={areaFilter}
                             onChange={(e) => setAreaFilter(e.target.value)}
-                            onKeyDown={(e) => e.key === "Enter" && loadCabs(vehicleTypeFilter, areaFilter)}
-                            className="w-32 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none"
+                            onKeyDown={(e) => e.key === "Enter" && loadRides(areaFilter)}
+                            className="w-44 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none"
                         />
                         <datalist id="cab-areas">
                             {KNOWN_LOCATIONS.map((loc) => <option key={loc.name} value={loc.name} />)}
                         </datalist>
                         <button
                             type="button"
-                            onClick={findNearMe}
-                            className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-                        >
-                            Near Me
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => loadCabs(vehicleTypeFilter, areaFilter)}
+                            onClick={() => loadRides(areaFilter)}
                             className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
                         >
                             <RefreshCw className="h-3.5 w-3.5" />
@@ -356,15 +318,66 @@ export function HomePage() {
                     </div>
                 </div>
 
-                {bookingMsg && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{bookingMsg}</p>}
-                {cabError && <ErrorState message={cabError} onRetry={loadCabs} />}
+                {rideError && <ErrorState message={rideError} onRetry={() => loadRides(areaFilter)} />}
 
-                {loadingCabs ? (
-                    <LoadingState label="Finding nearby online cabs..." />
-                ) : cabs.length === 0 ? (
-                    <EmptyState title="No cabs online in this area" subtitle="Try widening your radius or clearing the area filter." />
+                {loadingRides ? (
+                    <LoadingState label="Loading upcoming A → B rides..." />
+                ) : rides.length === 0 ? (
+                    <EmptyState title="No upcoming rides found" subtitle="Try clearing your city filter or publish a ride in Driver Studio." />
                 ) : (
-                    <CabCarousel cabs={cabs} onBook={bookCab} />
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {rides.map((r) => (
+                            <div key={r.id} className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+                                <div className="space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                                                <span>{r.pickupArea}</span>
+                                                <ArrowRight className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                                <span>{r.destination}</span>
+                                            </p>
+                                            {r.stopovers?.length > 0 && (
+                                                <p className="text-[11px] font-medium text-slate-500">
+                                                    Via: {r.stopovers.join(" · ")}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+                                            ₹{r.farePerSeat}/seat
+                                        </span>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                                        <span className="inline-flex items-center gap-1">
+                                            <Clock className="h-3.5 w-3.5 text-slate-400" />
+                                            {formatIST(r.startsAt)}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <Users className="h-3.5 w-3.5 text-slate-400" />
+                                            {r.availableSeats} seats left
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                        <span>{r.cabMeta?.vehicleModel || "Verified Cab"} · {r.bookingMode === "INSTANT" ? "Instant Book" : "Request Mode"}</span>
+                                        {r.driverRatingCount > 0 && (
+                                            <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
+                                                <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                                                {r.driverRatingAverage.toFixed(1)}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <Link
+                                    to={`/trips/${r.id}`}
+                                    className="inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                                >
+                                    View Route · Ask Driver · Book
+                                </Link>
+                            </div>
+                        ))}
+                    </div>
                 )}
             </section>
         </div>

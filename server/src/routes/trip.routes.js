@@ -19,7 +19,8 @@ import {
     getTripDetails,
     editTrip,
     cancelTrip,
-    listMyTrips
+    listMyTrips,
+    listPublicFeed
 } from "../services/trip.service.js";
 import { z } from "zod";
 import { requestToJoin, leaveTrip } from "../services/request.service.js";
@@ -49,6 +50,15 @@ router.get("/mine", async (req, res, next) => {
     try {
         const trips = await listMyTrips(req.user._id);
         res.json({ success: true, data: trips });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get("/feed", async (req, res, next) => {
+    try {
+        const items = await listPublicFeed(req.user, { area: req.query.area || "" });
+        res.json({ success: true, data: items });
     } catch (error) {
         next(error);
     }

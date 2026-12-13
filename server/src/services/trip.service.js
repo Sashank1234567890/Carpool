@@ -463,3 +463,69 @@ export async function listMyTrips(userId) {
         .limit(50)
         .lean();
 }
+
+export async function listPublicFeed(user, { area = "" } = {}) {
+    const blockedIds = await getBlockedUserIds(user._id);
+    const now = new Date();
+    const filter = {
+        status: "OPEN",
+        startsAt: { $gt: now },
+        availableSeats: { $gte: 1 },
+        ownerId: { $nin: blockedIds }
+    };
+    if (!user.isVerifiedStudent) {
+        filter.studentsOnly = false;
+    }
+
+    const trips = await Trip.find(filter)
+        .populate("ownerId", "name gender isVerifiedStudent profilePhoto photoStatus ratingAverage ratingCount")
+        .populate("cabId", "vehicleModel color photos photoStatus")
+        .sort({ startsAt: 1 })
+        .limit(30)
+        .lean();
+
+    const needle = (area || "").trim().toLowerCase();
+
+    return trips
+        .filter((t) => {
+            if (!needle) return true;
+            const text = [
+                t.pickup?.name,
+                t.destination?.name,
+                ...(t.stopovers || []).map((s) => s?.name)
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+            return text.includes(needle);
+        })
+        .map((t) => {
+            const seatCount = Math.max(1, (t.memberIds?.length || 1) + 1);
+            return {
+                id: t._id,
+                pickupArea: t.pickup?.name,
+                destination: t.destination?.name,
+                stopovers: (t.stopovers || []).map((s) => s.name),
+                startsAt: t.startsAt,
+                endsAt: t.endsAt,
+                availableSeats: t.availableSeats,
+                totalSeats: t.totalSeats,
+                estimatedFare: t.estimatedFare,
+                farePerSeat: Math.ceil((t.estimatedFare || 0) / seatCount),
+                bookingMode: t.bookingMode || "APPROVAL",
+                maxPickupDistance: t.pickupRules?.maxPickupDistance || 15,
+                studentsOnly: Boolean(t.studentsOnly),
+                ownerIsVerifiedStudent: Boolean(t.ownerId?.isVerifiedStudent),
+                driverAvatarUrl: getPublicMediaUrl(t.ownerId?.profilePhoto),
+                photoVerified: t.ownerId?.photoStatus === "APPROVED",
+                driverRatingAverage: t.ownerId?.ratingAverage || 0,
+                driverRatingCount: t.ownerId?.ratingCount || 0,
+                cabMeta: t.cabId ? {
+                    vehicleModel: t.cabId.vehicleModel,
+                    color: t.cabId.color || "",
+                    photoUrl: getPublicMediaUrl((t.cabId.photos || []).find((p) => p.isPrimary)?.key || t.cabId.photos?.[0]?.key),
+                    photoVerified: t.cabId.photoStatus === "APPROVED"
+                } : null
+            };
+        });
+}
