@@ -42,7 +42,10 @@ export const searchTripsSchema = z.object({
     endsAt: z.coerce.date(),
     seatsNeeded: z.coerce.number().int().min(1).max(6).default(1),
     bagsNeeded: z.coerce.number().int().min(0).max(10).default(0),
-    studentsOnly: z.coerce.boolean().optional().default(false),
+    studentsOnly: z.preprocess(
+        (val) => val === true || val === "true",
+        z.boolean()
+    ).optional().default(false),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(20)
 }).refine(

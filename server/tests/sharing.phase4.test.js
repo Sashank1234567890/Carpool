@@ -225,5 +225,17 @@ describe("Phase 4: Sharing, Concurrency Last-Seat Lock, Leave & Cancel", () => {
 
         const cancelNotif = await Notification.findOne({ userId: pendingStudent._id, type: "TRIP", title: "Trip Cancelled" });
         expect(cancelNotif).toBeTruthy();
+
+        // Non-student searching with ?studentsOnly=false should succeed (not coerce "false" -> true)
+        const searchRes = await request(app)
+            .get("/api/trips/search")
+            .set("Cookie", pubAuth.cookies)
+            .query({
+                destination: "Airport",
+                startsAt: new Date(Date.now() + 1800_000).toISOString(),
+                endsAt: new Date(Date.now() + 7200_000).toISOString(),
+                studentsOnly: "false"
+            });
+        expect(searchRes.status).toBe(StatusCodes.OK);
     });
 });
