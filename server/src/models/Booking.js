@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 import geoPointSchema from "./GeoPoint.js";
 
 const bookingSchema = new mongoose.Schema({
@@ -84,5 +85,7 @@ const bookingSchema = new mongoose.Schema({
 bookingSchema.index({ driverId: 1, status: 1, startsAt: 1, endsAt: 1 });
 bookingSchema.index({ riderId: 1, status: 1 });
 bookingSchema.index({ cabId: 1, status: 1 });
+
+bookingSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Booking", bookingSchema);

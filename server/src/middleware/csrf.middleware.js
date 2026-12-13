@@ -20,7 +20,7 @@ export const issueCsrfToken = (res) => {
  * continue to reach `protect` and receive 401.
  */
 export const csrfProtect = (req, res, next) => {
-    if (SAFE_METHODS.has(req.method)) {
+    if (SAFE_METHODS.has(req.method) || req.path === "/api/billing/webhook") {
         return next();
     }
 

@@ -12,6 +12,7 @@ import sendEmail from "../services/email.service.js";
 import { issueCsrfToken } from "../middleware/csrf.middleware.js";
 import { isTrustedIndianCollegeDomain } from "../services/student-verification.service.js";
 import { deleteObject, getPublicMediaUrl } from "../services/storage.service.js";
+import { assertWithinPlanLimit } from "../services/tenant.service.js";
 
 const OTP_PURPOSE = "EMAIL_VERIFICATION";
 
@@ -64,7 +65,7 @@ const createToken = user => {
     }
 
     return jwt.sign(
-        { sub: user._id.toString() },
+        { sub: user._id.toString(), tenantId: user.tenantId?.toString() || null },
         process.env.JWT_SECRET,
         { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
     );
@@ -84,9 +85,11 @@ const setAuthCookie = (res, token) => {
     );
 };
 
-const getStudentBadgeInfo = async (email) => {
+const getStudentBadgeInfo = async (email, tenant) => {
     const emailDomain = email.split("@")[1]?.toLowerCase() || "";
-    const matches = await isTrustedIndianCollegeDomain(emailDomain);
+    const tenantDomains = Array.isArray(tenant?.verifiedEmailDomains) ? tenant.verifiedEmailDomains : [];
+    const matchesTenant = emailDomain && tenantDomains.includes(emailDomain);
+    const matches = matchesTenant || await isTrustedIndianCollegeDomain(emailDomain);
     return {
         isVerifiedStudent: matches,
         studentDomain: matches ? emailDomain : null
@@ -95,6 +98,7 @@ const getStudentBadgeInfo = async (email) => {
 
 const publicUser = user => ({
     id: user._id,
+    tenantId: user.tenantId || null,
     name: user.name,
     email: user.email,
     age: user.age,
@@ -126,7 +130,7 @@ export const register = async (req, res) => {
             licenseExpiryDate
         } = req.body;
 
-        const existingUser = await User.findOne({ email });
+        const existingUser = await User.findOne({ email }).setOptions({ skipTenantFilter: true });
 
         if (existingUser) {
             return res.status(409).json({
@@ -135,11 +139,22 @@ export const register = async (req, res) => {
             });
         }
 
+        try {
+            await assertWithinPlanLimit(req.tenant, "members");
+        } catch (limitErr) {
+            return res.status(limitErr.statusCode || 403).json({
+                success: false,
+                code: limitErr.code || "PLAN_LIMIT_REACHED",
+                message: limitErr.message
+            });
+        }
+
         const passwordHash = await bcrypt.hash(password, 12);
         const selectedRole = role === "DRIVER" ? "DRIVER" : "RIDER";
-        const { isVerifiedStudent, studentDomain } = await getStudentBadgeInfo(email);
+        const { isVerifiedStudent, studentDomain } = await getStudentBadgeInfo(email, req.tenant);
 
         user = await User.create({
+            tenantId: req.tenant?._id || null,
             name,
             email,
             passwordHash,
@@ -153,6 +168,7 @@ export const register = async (req, res) => {
 
         if (selectedRole === "DRIVER") {
             await DriverProfile.create({
+                tenantId: req.tenant?._id || null,
                 userId: user._id,
                 licenseNumber,
                 licenseDocumentKey,
@@ -244,7 +260,7 @@ export const verifyEmail = async (req, res) => {
                 $set: { isEmailVerified: true }
             },
             { new: true }
-        );
+        ).setOptions({ skipTenantFilter: true });
 
         if (!user) {
             return res.status(400).json({
@@ -311,7 +327,7 @@ export const login = async (req, res) => {
             ? { email: rawIdentifier.toLowerCase(), isDeleted: false }
             : { phone: rawIdentifier.replace(/[\s-]/g, ""), isDeleted: false };
 
-        const user = await User.findOne(query).select("+passwordHash +phone");
+        const user = await User.findOne(query).setOptions({ skipTenantFilter: true }).select("+passwordHash +phone");
 
         if (!user) {
             return res.status(401).json({
@@ -489,6 +505,33 @@ export const deleteMe = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Could not delete account."
+        });
+    }
+};
+
+export const exportMyData = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const [trips, bookings] = await Promise.all([
+            Trip.find({ $or: [{ ownerId: userId }, { memberIds: userId }] }).lean(),
+            Booking.find({ riderId: userId }).lean()
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                exportedAt: new Date().toISOString(),
+                profile: publicUser(req.user),
+                tripsCount: trips.length,
+                bookingsCount: bookings.length,
+                trips,
+                bookings
+            }
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to export user data."
         });
     }
 };

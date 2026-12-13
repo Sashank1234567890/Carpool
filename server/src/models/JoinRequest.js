@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const joinRequestSchema = new mongoose.Schema({
     tripId: {
@@ -37,5 +38,7 @@ const joinRequestSchema = new mongoose.Schema({
 
 joinRequestSchema.index({ tripId: 1, userId: 1 }, { unique: true });
 joinRequestSchema.index({ userId: 1, status: 1 });
+
+joinRequestSchema.plugin(tenantPlugin);
 
 export default mongoose.model("JoinRequest", joinRequestSchema);

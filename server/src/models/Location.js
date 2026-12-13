@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const locationSchema = new mongoose.Schema({
     tripId: {
@@ -36,5 +37,7 @@ const locationSchema = new mongoose.Schema({
 locationSchema.index({ location: "2dsphere" });
 locationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 locationSchema.index({ tripId: 1, recordedAt: -1 });
+
+locationSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Location", locationSchema);

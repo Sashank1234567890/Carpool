@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const collegeDomainSchema = new mongoose.Schema({
     domain: {
@@ -27,5 +28,7 @@ const collegeDomainSchema = new mongoose.Schema({
         default: null
     }
 }, { timestamps: true });
+
+collegeDomainSchema.plugin(tenantPlugin);
 
 export default mongoose.model("CollegeDomain", collegeDomainSchema);

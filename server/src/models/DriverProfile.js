@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const driverProfileSchema = new mongoose.Schema({
     userId: {
@@ -63,5 +64,7 @@ const driverProfileSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 driverProfileSchema.index({ licenseNumber: 1 }, { unique: true });
+
+driverProfileSchema.plugin(tenantPlugin);
 
 export default mongoose.model("DriverProfile", driverProfileSchema);

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const auditLogSchema = new mongoose.Schema({
     adminId: {
@@ -19,7 +20,9 @@ const auditLogSchema = new mongoose.Schema({
             "TRIP",
             "BOOKING",
             "REPORT",
-            "STUDENT"
+            "STUDENT",
+            "TENANT",
+            "BILLING"
         ],
         required: true
     },
@@ -40,5 +43,7 @@ const auditLogSchema = new mongoose.Schema({
 
 auditLogSchema.index({ adminId: 1, createdAt: -1 });
 auditLogSchema.index({ targetType: 1, targetId: 1 });
+
+auditLogSchema.plugin(tenantPlugin);
 
 export default mongoose.model("AuditLog", auditLogSchema);

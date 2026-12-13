@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const blockSchema = new mongoose.Schema({
     blockerId: {
@@ -22,5 +23,7 @@ blockSchema.index(
     { blockerId: 1, blockedUserId: 1 },
     { unique: true }
 );
+
+blockSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Block", blockSchema);

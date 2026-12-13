@@ -2,10 +2,13 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import mongoose from "mongoose";
+import { rateLimit } from "express-rate-limit";
 import { StatusCodes } from "http-status-codes";
 
 import authRoutes from "./routes/auth.routes.js";
 import { csrfProtect } from "./middleware/csrf.middleware.js";
+import { requestLoggerAndId, resolveTenantContext } from "./middleware/tenant.middleware.js";
 
 const app = express();
 
@@ -16,10 +19,26 @@ app.use(cors({
     credentials: true
 }));
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({
+    limit: "1mb",
+    verify: (req, _res, buf) => {
+        req.rawBody = buf.toString("utf8");
+    }
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(csrfProtect);
+app.use(requestLoggerAndId);
+app.use(resolveTenantContext);
+
+const tenantApiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: process.env.NODE_ENV === "test" ? 5000 : 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: "Workspace rate limit exceeded. Please slow down." }
+});
+app.use("/api", tenantApiLimiter);
 
 app.get("/", (req, res) => {
     res.status(200).json({
@@ -32,6 +51,15 @@ app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
         message: "Server is healthy"
+    });
+});
+
+app.get("/api/ready", (req, res) => {
+    const dbReady = mongoose.connection.readyState === 1;
+    res.status(dbReady ? 200 : 503).json({
+        success: dbReady,
+        dbState: mongoose.connection.readyState,
+        tenant: req.tenant?.slug || "public"
     });
 });
 
@@ -50,6 +78,10 @@ import safetyRoutes from "./routes/safety.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import ratingRoutes from "./routes/rating.routes.js";
 import mediaRoutes from "./routes/media.routes.js";
+import tenantRoutes from "./routes/tenant.routes.js";
+import billingRoutes from "./routes/billing.routes.js";
+import tenantAdminRoutes from "./routes/tenant-admin.routes.js";
+import superAdminRoutes from "./routes/super-admin.routes.js";
 
 app.use("/api/drivers", driverRoutes);
 app.use("/api/admin/driver-verification", adminDriverRoutes);
@@ -64,6 +96,10 @@ app.use("/api/safety", safetyRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/ratings", ratingRoutes);
 app.use("/api/media", mediaRoutes);
+app.use("/api/tenants", tenantRoutes);
+app.use("/api/billing", billingRoutes);
+app.use("/api/tenant-admin", tenantAdminRoutes);
+app.use("/api/super-admin", superAdminRoutes);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
@@ -99,6 +135,7 @@ app.use((error, req, res, next) => {
   res.status(status).json({
     success: false,
     message,
+    ...(typeof error.code === "string" ? { code: error.code } : {}),
     ...(error.name === "ZodError" ? { errors: error.issues } : {})
   });
 });

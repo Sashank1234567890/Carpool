@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const notificationSchema = new mongoose.Schema({
     userId: {
@@ -39,5 +40,7 @@ const notificationSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 notificationSchema.index({ userId: 1, isRead: 1, createdAt: -1 });
+
+notificationSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Notification", notificationSchema);

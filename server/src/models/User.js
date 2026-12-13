@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const userSchema = new mongoose.Schema({
     name: {
@@ -38,7 +39,7 @@ const userSchema = new mongoose.Schema({
     roles: {
         type: [{
             type: String,
-            enum: ["RIDER", "DRIVER", "ADMIN"]
+            enum: ["RIDER", "DRIVER", "ADMIN", "TENANT_ADMIN", "SUPER_ADMIN"]
         }],
         default: ["RIDER"]
     },
@@ -120,5 +121,7 @@ const userSchema = new mongoose.Schema({
         min: 0
     }
 }, { timestamps: true });
+
+userSchema.plugin(tenantPlugin);
 
 export default mongoose.model("User", userSchema);

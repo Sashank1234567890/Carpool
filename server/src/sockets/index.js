@@ -6,6 +6,7 @@ import Cab from "../models/Cab.js";
 import Booking from "../models/Booking.js";
 import Trip from "../models/Trip.js";
 import { sendTripMessage } from "../services/chat.service.js";
+import { runWithTenant } from "../context/tenantContext.js";
 
 let ioInstance = null;
 
@@ -61,12 +62,13 @@ export function attachSockets(httpServer) {
             }
 
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            const user = await User.findById(decoded.sub);
+            const user = await User.findById(decoded.sub).setOptions({ skipTenantFilter: true });
             if (!user || user.isDeleted || user.suspendedAt) {
                 return next(new Error("Account unavailable"));
             }
 
             socket.user = user;
+            socket.tenantId = user.tenantId?.toString() || null;
             return next();
         } catch {
             return next(new Error("Invalid authentication"));
@@ -76,16 +78,19 @@ export function attachSockets(httpServer) {
     io.on("connection", (socket) => {
         const userId = socket.user._id.toString();
         socket.join(`user:${userId}`);
+        socket.join(`tenant:${socket.tenantId || "public"}`);
 
-        if (socket.user.roles?.includes("ADMIN")) {
-            socket.join("admin:reports");
+        const sameTenant = (doc) => !socket.tenantId || !doc?.tenantId || doc.tenantId.toString() === socket.tenantId;
+
+        if (socket.user.roles?.some((r) => ["ADMIN", "TENANT_ADMIN", "SUPER_ADMIN"].includes(r))) {
+            socket.join(`admin:reports:${socket.tenantId || "public"}`);
         }
 
         // Subscribe to exact live cab location for a Trip (accepted members, driver, or admin only)
         socket.on("trip:subscribe-location", async ({ tripId }, ack) => {
             try {
                 const trip = await Trip.findById(tripId).lean();
-                if (!trip) return ack?.({ ok: false, message: "Trip not found" });
+                if (!trip || !sameTenant(trip)) return ack?.({ ok: false, message: "Trip not found" });
 
                 const isMember = trip.memberIds.some(id => id.toString() === userId);
                 const isDriver = trip.driverId?.toString() === userId;
@@ -106,7 +111,7 @@ export function attachSockets(httpServer) {
         socket.on("booking:subscribe-location", async ({ bookingId }, ack) => {
             try {
                 const booking = await Booking.findById(bookingId).lean();
-                if (!booking) return ack?.({ ok: false, message: "Booking not found" });
+                if (!booking || !sameTenant(booking)) return ack?.({ ok: false, message: "Booking not found" });
 
                 const isRider = booking.riderId.toString() === userId;
                 const isDriver = booking.driverId.toString() === userId;
@@ -181,8 +186,8 @@ export function attachSockets(httpServer) {
         // Trip chat room join (accepted members only)
         socket.on("trip:join-chat", async ({ tripId }, ack) => {
             try {
-                const trip = await Trip.findById(tripId).select("memberIds").lean();
-                if (!trip || !trip.memberIds.some(id => id.toString() === userId)) {
+                const trip = await Trip.findById(tripId).select("memberIds tenantId").lean();
+                if (!trip || !sameTenant(trip) || !trip.memberIds.some(id => id.toString() === userId)) {
                     return ack?.({ ok: false, message: "Unauthorized" });
                 }
                 socket.join(`chat:${tripId}`);
@@ -198,7 +203,10 @@ export function attachSockets(httpServer) {
                 if (!message || typeof message !== "string" || !message.trim()) {
                     return ack?.({ ok: false, message: "Message cannot be empty" });
                 }
-                const saved = await sendTripMessage(tripId, socket.user._id, message.trim().slice(0, 2000));
+                const saved = await runWithTenant(
+                    { tenantId: socket.user.tenantId },
+                    () => sendTripMessage(tripId, socket.user._id, message.trim().slice(0, 2000))
+                );
                 io.to(`chat:${tripId}`).emit("chat:message", saved);
                 return ack?.({ ok: true, data: saved });
             } catch (err) {
@@ -208,8 +216,8 @@ export function attachSockets(httpServer) {
 
         // Private in-app WebRTC audio call signaling (no phone numbers shared)
         const verifyTripParticipants = async (tripId, targetUserId) => {
-            const trip = await Trip.findById(tripId).select("memberIds driverId").lean();
-            if (!trip) return false;
+            const trip = await Trip.findById(tripId).select("memberIds driverId tenantId").lean();
+            if (!trip || !sameTenant(trip)) return false;
             const allowed = new Set(trip.memberIds.map(id => id.toString()));
             if (trip.driverId) allowed.add(trip.driverId.toString());
             return allowed.has(userId) && allowed.has(String(targetUserId));

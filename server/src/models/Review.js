@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const reviewSchema = new mongoose.Schema({
     tripId: {
@@ -41,5 +42,7 @@ reviewSchema.index(
 );
 
 reviewSchema.index({ reviewedUserId: 1, createdAt: -1 });
+
+reviewSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Review", reviewSchema);

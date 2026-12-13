@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const studentVerificationSchema = new mongoose.Schema({
     userId: {
@@ -50,5 +51,7 @@ const studentVerificationSchema = new mongoose.Schema({
         default: null
     }
 }, { timestamps: true });
+
+studentVerificationSchema.plugin(tenantPlugin);
 
 export default mongoose.model("StudentVerification", studentVerificationSchema);

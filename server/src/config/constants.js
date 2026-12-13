@@ -1,7 +1,9 @@
 export const USER_ROLES = {
     RIDER: "RIDER",
     DRIVER: "DRIVER",
-    ADMIN: "ADMIN"
+    ADMIN: "ADMIN",
+    TENANT_ADMIN: "TENANT_ADMIN",
+    SUPER_ADMIN: "SUPER_ADMIN"
 };
 
 export const VERIFICATION_STATUS = {

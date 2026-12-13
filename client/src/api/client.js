@@ -1,3 +1,13 @@
+let activeTenantSlug = "";
+
+export function setActiveTenantSlug(slug = "") {
+    activeTenantSlug = (slug || "").trim().toLowerCase();
+}
+
+export function getActiveTenantSlug() {
+    return activeTenantSlug;
+}
+
 function getCookie(name) {
     const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
     return match ? decodeURIComponent(match[2]) : null;
@@ -7,6 +17,7 @@ export async function apiFetch(path, options = {}) {
     const method = (options.method || "GET").toUpperCase();
     const headers = {
         "Content-Type": "application/json",
+        ...(activeTenantSlug ? { "x-tenant-slug": activeTenantSlug } : {}),
         ...(options.headers || {})
     };
 
@@ -65,6 +76,7 @@ export async function apiUpload(path, file, extraFields = {}, onProgress) {
         xhr.open("POST", path);
         xhr.withCredentials = true;
         if (csrf) xhr.setRequestHeader("x-csrf-token", csrf);
+        if (activeTenantSlug) xhr.setRequestHeader("x-tenant-slug", activeTenantSlug);
 
         if (onProgress) {
             xhr.upload.onprogress = (e) => {

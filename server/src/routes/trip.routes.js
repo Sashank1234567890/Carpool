@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { rateLimit } from "express-rate-limit";
 
 import protect from "../middleware/auth.middleware.js";
+import { assertWithinPlanLimit } from "../services/tenant.service.js";
 import {
     createTripSchema,
     multiDateTripSchema,
@@ -55,6 +56,7 @@ router.get("/mine", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
     try {
+        await assertWithinPlanLimit(req.tenant, "trips");
         const data = createTripSchema.parse(req.body);
         const trip = await createTrip(req.user, data);
         res.status(StatusCodes.CREATED).json({

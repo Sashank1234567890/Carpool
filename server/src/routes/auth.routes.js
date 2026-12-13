@@ -10,7 +10,8 @@ import {
     logout,
     getCsrfToken,
     getMe,
-    deleteMe
+    deleteMe,
+    exportMyData
 } from "../controllers/auth.controller.js";
 
 import protect from "../middleware/auth.middleware.js";
@@ -60,6 +61,7 @@ router.post("/resend-otp", authLimiter, validate(resendOtpSchema), resendOtp);
 router.post("/login", authLimiter, validate(loginSchema), login);
 router.post("/logout", logout);
 router.get("/me", protect, getMe);
+router.get("/me/export", protect, exportMyData);
 router.delete("/me", protect, deleteMe);
 
 export default router;

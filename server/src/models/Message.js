@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const messageSchema = new mongoose.Schema({
     tripId: {
@@ -35,5 +36,7 @@ const messageSchema = new mongoose.Schema({
 
 messageSchema.index({ tripId: 1, createdAt: 1 });
 messageSchema.index({ receiverId: 1, readAt: 1 });
+
+messageSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Message", messageSchema);

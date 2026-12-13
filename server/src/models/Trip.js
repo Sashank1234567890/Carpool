@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 import geoPointSchema from "./GeoPoint.js";
 
 const tripSchema = new mongoose.Schema({
@@ -137,5 +138,7 @@ tripSchema.index({ "destination.location": "2dsphere" });
 tripSchema.index({ status: 1, visibility: 1, startsAt: 1 });
 tripSchema.index({ "destination.name": 1, startsAt: 1 });
 tripSchema.index({ "destination.name": "text" });
+
+tripSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Trip", tripSchema);

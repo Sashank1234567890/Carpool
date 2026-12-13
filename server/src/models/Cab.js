@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const cabSchema = new mongoose.Schema({
     driverId: {
@@ -124,5 +125,7 @@ const cabSchema = new mongoose.Schema({
 cabSchema.index({ driverId: 1 });
 cabSchema.index({ location: "2dsphere" }, { sparse: true });
 cabSchema.index({ isOnline: 1, verificationStatus: 1, status: 1 });
+
+cabSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Cab", cabSchema);

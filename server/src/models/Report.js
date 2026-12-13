@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../plugins/tenant.plugin.js";
 
 const reportSchema = new mongoose.Schema({
     reporterId: {
@@ -62,5 +63,7 @@ const reportSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 reportSchema.index({ status: 1, createdAt: -1 });
+
+reportSchema.plugin(tenantPlugin);
 
 export default mongoose.model("Report", reportSchema);
