@@ -247,7 +247,7 @@ export function DriverPage() {
         try {
             const returnStart = new Date(new Date(trip.endsAt || trip.startsAt).getTime() + 3600_000);
             const returnEnd = new Date(returnStart.getTime() + 3600_000);
-            await apiFetch(`/api/trips/${trip._id}/return`, {
+            await apiFetch(`/api/trips/${trip._id}/return-ride`, {
                 method: "POST",
                 body: JSON.stringify({
                     startsAt: returnStart.toISOString(),

@@ -46,6 +46,99 @@ export function distanceToSegmentKm(p, a, b) {
     return { distanceKm: Number(distanceKm.toFixed(2)), t: Number(t.toFixed(3)) };
 }
 
+/**
+ * Computes shortest distance (km) from point P to a multi-waypoint route polyline
+ * [A, ...stopovers, B], returning min distanceKm and normalized progress in [0, 1].
+ */
+export function distanceToRoutePolylineKm(point, waypoints) {
+    if (!Array.isArray(waypoints) || waypoints.length < 2) {
+        return { distanceKm: Infinity, t: 0 };
+    }
+    let best = { distanceKm: Infinity, t: 0 };
+    const totalSegments = waypoints.length - 1;
+    for (let i = 0; i < totalSegments; i++) {
+        const seg = distanceToSegmentKm(point, waypoints[i], waypoints[i + 1]);
+        if (seg.distanceKm < best.distanceKm) {
+            best = {
+                distanceKm: seg.distanceKm,
+                t: Number(((i + seg.t) / totalSegments).toFixed(3))
+            };
+        }
+    }
+    return best;
+}
+
+export function getTripWaypoints(trip) {
+    const pts = [];
+    const p = trip.pickup?.location?.coordinates;
+    if (Array.isArray(p) && p.length === 2) pts.push(p);
+    for (const s of trip.stopovers || []) {
+        const sc = s?.location?.coordinates;
+        if (Array.isArray(sc) && sc.length === 2) pts.push(sc);
+    }
+    const d = trip.destination?.location?.coordinates;
+    if (Array.isArray(d) && d.length === 2) pts.push(d);
+    return pts;
+}
+
+/**
+ * Validates that a rider's requested pickup & drop lie along the driver's A -> B route corridor
+ * within maxPickupDistance (default 20 km) and in forward order.
+ */
+export function validateRouteForJoin(trip, { customPickup = "", customDrop = "", customPickupCoords = null, customDropCoords = null } = {}) {
+    const waypoints = getTripWaypoints(trip);
+    const maxRadiusKm = trip.maxPickupDistance || 20;
+
+    if (waypoints.length >= 2) {
+        let pickupT = 0;
+        if (Array.isArray(customPickupCoords) && customPickupCoords.length === 2) {
+            const pRes = distanceToRoutePolylineKm(customPickupCoords, waypoints);
+            if (pRes.distanceKm > maxRadiusKm) {
+                return {
+                    ok: false,
+                    reason: `Pickup "${customPickup || "selected location"}" is ${pRes.distanceKm} km away from the route (max ${maxRadiusKm} km).`
+                };
+            }
+            pickupT = pRes.t;
+        }
+
+        if (Array.isArray(customDropCoords) && customDropCoords.length === 2) {
+            const dRes = distanceToRoutePolylineKm(customDropCoords, waypoints);
+            if (dRes.distanceKm > maxRadiusKm) {
+                return {
+                    ok: false,
+                    reason: `Cannot book this ride: "${customDrop || "destination"}" is ${dRes.distanceKm} km away and not on the route (${trip.pickup?.name} → ${trip.destination?.name}).`
+                };
+            }
+            if (dRes.t + 0.05 < pickupT) {
+                return {
+                    ok: false,
+                    reason: `Cannot book this ride: destination must be further along the route (${trip.pickup?.name} → ${trip.destination?.name}) than your pickup.`
+                };
+            }
+        }
+    }
+
+    if (customDrop && (!Array.isArray(customDropCoords) || customDropCoords.length !== 2)) {
+        const dropNeedle = customDrop.trim().toLowerCase();
+        const routeNames = [
+            trip.destination?.name,
+            ...(trip.stopovers || []).map((s) => s.name)
+        ]
+            .filter(Boolean)
+            .map((n) => n.toLowerCase());
+
+        if (routeNames.length > 0 && !routeNames.some((n) => n.includes(dropNeedle) || dropNeedle.includes(n))) {
+            return {
+                ok: false,
+                reason: `Cannot book this ride: "${customDrop}" is not on the driver's route (${trip.pickup?.name} → ${trip.destination?.name}).`
+            };
+        }
+    }
+
+    return { ok: true };
+}
+
 export function computeOverlapMinutes(aStart, aEnd, bStart, bEnd) {
     const start = Math.max(new Date(aStart).getTime(), new Date(bStart).getTime());
     const end = Math.min(new Date(aEnd).getTime(), new Date(bEnd).getTime());
@@ -101,29 +194,29 @@ export function matchTrips(trips, query) {
         const overlapMinutes = computeOverlapMinutes(tStart, tEnd, qStart, qEnd);
         if (overlapMinutes <= 0) continue;
 
-        const tripPickupCoords = trip.pickup?.location?.coordinates;
-        const tripDestCoords = trip.destination?.location?.coordinates;
-        const tripHasCoords =
-            Array.isArray(tripPickupCoords) && tripPickupCoords.length === 2 &&
-            Array.isArray(tripDestCoords) && tripDestCoords.length === 2;
+        const waypoints = getTripWaypoints(trip);
+        const tripHasCoords = waypoints.length >= 2;
 
         let pickupDistanceKm = null;
         let isInBetween = false;
         let segmentFraction = 1;
 
         if (hasPickupCoords && tripHasCoords) {
-            const seg = distanceToSegmentKm(query.pickupCoords, tripPickupCoords, tripDestCoords);
+            const seg = distanceToRoutePolylineKm(query.pickupCoords, waypoints);
             pickupDistanceKm = seg.distanceKm;
             if (pickupDistanceKm > maxRadiusKm) continue;
             isInBetween = seg.t > 0.05 && seg.t < 0.95;
 
             if (hasDestCoords) {
-                const destSeg = distanceToSegmentKm(query.destCoords, tripPickupCoords, tripDestCoords);
+                const destSeg = distanceToRoutePolylineKm(query.destCoords, waypoints);
                 if (destSeg.distanceKm > maxRadiusKm || destSeg.t + 0.05 < seg.t) continue;
                 segmentFraction = Math.max(0.25, Math.min(1, Number((destSeg.t - seg.t).toFixed(2)) || 1));
             } else {
                 segmentFraction = Math.max(0.25, Number((1 - seg.t).toFixed(2)));
             }
+        } else if (hasDestCoords && tripHasCoords) {
+            const destSeg = distanceToRoutePolylineKm(query.destCoords, waypoints);
+            if (destSeg.distanceKm > maxRadiusKm) continue;
         } else {
             // Fallback text destination match when coordinates aren't supplied
             const tripDest = (trip.destination?.name || "").trim().toLowerCase();

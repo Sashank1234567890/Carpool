@@ -134,8 +134,14 @@ router.post("/:tripId/cancel", async (req, res, next) => {
 
 router.post("/:tripId/join", joinLimiter, async (req, res, next) => {
     try {
-        const { bags, customPickup, message } = joinTripSchema.parse(req.body || {});
-        const joinReq = await requestToJoin(req.user, req.params.tripId, bags, { customPickup, message });
+        const { bags, customPickup, customDrop, customPickupCoords, customDropCoords, message } = joinTripSchema.parse(req.body || {});
+        const joinReq = await requestToJoin(req.user, req.params.tripId, bags, {
+            customPickup,
+            customDrop,
+            customPickupCoords,
+            customDropCoords,
+            message
+        });
         res.status(StatusCodes.CREATED).json({
             success: true,
             message: "Join request sent",

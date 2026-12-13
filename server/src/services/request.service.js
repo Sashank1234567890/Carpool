@@ -8,11 +8,17 @@ import JoinRequest from "../models/JoinRequest.js";
 import Notification from "../models/Notification.js";
 import { getBlockedUserIds } from "./trip.service.js";
 import { splitFareByMemberIds } from "./fare.service.js";
+import { validateRouteForJoin } from "./matching.service.js";
 import { evictUserFromTripRooms } from "../sockets/index.js";
 
 const CONCRETE_GENDERS = new Set(["MALE", "FEMALE", "OTHER"]);
 
-export async function requestToJoin(user, tripId, bags = 0, { customPickup = "", message = "" } = {}) {
+export async function requestToJoin(
+    user,
+    tripId,
+    bags = 0,
+    { customPickup = "", customDrop = "", customPickupCoords = null, customDropCoords = null, message = "" } = {}
+) {
     const trip = await Trip.findById(tripId).populate("ownerId", "gender");
     if (!trip || trip.status !== "OPEN") {
         throw new AppError("Trip is not open for joining", StatusCodes.BAD_REQUEST);
@@ -44,6 +50,16 @@ export async function requestToJoin(user, tripId, bags = 0, { customPickup = "",
 
     if (trip.availableSeats < 1 || trip.availableLuggage < bags) {
         throw new AppError("Not enough seats or luggage space available", StatusCodes.CONFLICT);
+    }
+
+    const routeCheck = validateRouteForJoin(trip, {
+        customPickup,
+        customDrop,
+        customPickupCoords,
+        customDropCoords
+    });
+    if (!routeCheck.ok) {
+        throw new AppError(routeCheck.reason, StatusCodes.BAD_REQUEST);
     }
 
     const hasOverlap = (user.acceptedTripWindows || []).some(

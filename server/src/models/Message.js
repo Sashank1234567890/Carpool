@@ -28,6 +28,15 @@ const messageSchema = new mongoose.Schema({
         enum: ["TEXT", "SYSTEM"],
         default: "TEXT"
     },
+    isPreBookingInquiry: {
+        type: Boolean,
+        default: false
+    },
+    inquiryRiderId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
     readAt: {
         type: Date,
         default: null

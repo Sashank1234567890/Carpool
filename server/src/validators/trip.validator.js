@@ -68,5 +68,8 @@ export const searchTripsSchema = z.object({
 export const joinTripSchema = z.object({
     bags: z.number().int().min(0).max(10).default(0),
     customPickup: z.string().trim().max(150).optional().default(""),
+    customDrop: z.string().trim().max(150).optional().default(""),
+    customPickupCoords: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]).optional(),
+    customDropCoords: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]).optional(),
     message: z.string().trim().max(500).optional().default("")
 });

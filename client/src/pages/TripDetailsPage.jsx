@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { MessageSquare, PhoneCall } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
+import { resolveLocationCoords } from "../utils/locations.js";
 import { ErrorState, LoadingState } from "../components/StateViews.jsx";
 import { CabMap } from "../components/CabMap.jsx";
 import { ChatPanel } from "../components/ChatPanel.jsx";
@@ -21,18 +22,59 @@ export function TripDetailsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [msg, setMsg] = useState("");
+    const [joinPickup, setJoinPickup] = useState("");
+    const [joinDrop, setJoinDrop] = useState("");
+    const [inquiries, setInquiries] = useState([]);
+    const [inquiryText, setInquiryText] = useState("");
+    const [replyRiderId, setReplyRiderId] = useState("");
 
     const load = async () => {
         setLoading(true);
         setError("");
         try {
-            const res = await apiFetch(`/api/trips/${tripId}`);
+            const [res, inqRes] = await Promise.all([
+                apiFetch(`/api/trips/${tripId}`),
+                apiFetch(`/api/chat/${tripId}/inquiry`).catch(() => ({ data: { items: [] } }))
+            ]);
             setData(res.data);
+            setInquiries(inqRes?.data?.items || []);
         } catch (err) {
             setError(err.message);
         } finally {
             setLoading(false);
         }
+    };
+
+    const sendInquiry = async (e) => {
+        e.preventDefault();
+        if (!inquiryText.trim()) return;
+        setError("");
+        setMsg("");
+        try {
+            await apiFetch(`/api/chat/${tripId}/inquiry`, {
+                method: "POST",
+                body: JSON.stringify({
+                    message: inquiryText.trim(),
+                    ...(replyRiderId ? { riderId: replyRiderId } : {})
+                })
+            });
+            setInquiryText("");
+            setMsg("Message sent to driver!");
+            await load();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const submitJoin = async () => {
+        const customPickupCoords = resolveLocationCoords(joinPickup);
+        const customDropCoords = resolveLocationCoords(joinDrop);
+        await act(`/api/trips/${tripId}/join`, "Join request sent!", {
+            customPickup: joinPickup.trim(),
+            customDrop: joinDrop.trim(),
+            ...(customPickupCoords ? { customPickupCoords } : {}),
+            ...(customDropCoords ? { customDropCoords } : {})
+        });
     };
 
     useEffect(() => {
@@ -172,15 +214,32 @@ export function TripDetailsPage() {
 
                 {trip.notes && <p className="mt-3 text-xs text-slate-600">{trip.notes}</p>}
 
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 space-y-3">
                     {!isMember && trip.status === "OPEN" && (
-                        <button
-                            type="button"
-                            onClick={() => act(`/api/trips/${trip.id}/join`, "Join request sent!")}
-                            className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-                        >
-                            Request to Join
-                        </button>
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">Your Pickup &amp; Drop (must be along {trip.pickup?.name} → {trip.destination?.name})</p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <input
+                                    placeholder={`Pickup (default: ${trip.pickup?.name})`}
+                                    value={joinPickup}
+                                    onChange={(e) => setJoinPickup(e.target.value)}
+                                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                                />
+                                <input
+                                    placeholder={`Drop (default: ${trip.destination?.name})`}
+                                    value={joinDrop}
+                                    onChange={(e) => setJoinDrop(e.target.value)}
+                                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                                />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={submitJoin}
+                                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                            >
+                                Request to Join / Book
+                            </button>
+                        </div>
                     )}
                     {isMember && !isOwner && (
                         <button
@@ -202,6 +261,48 @@ export function TripDetailsPage() {
                     )}
                 </div>
             </section>
+
+            {/* Pre-booking communication (no booking required) */}
+            {["OPEN", "FULL"].includes(trip.status) && (
+                <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm space-y-3">
+                    <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <MessageSquare className="h-4 w-4 text-indigo-600" />
+                        Ask Driver Before Booking (No Booking Required)
+                    </h2>
+                    {inquiries.length > 0 && (
+                        <div className="space-y-1.5 max-h-48 overflow-y-auto rounded-xl bg-slate-50 p-3 text-xs">
+                            {inquiries.map((q) => (
+                                <div key={q._id} className="flex items-start justify-between gap-2">
+                                    <p>
+                                        <span className="font-semibold text-slate-900">{q.senderId?.name || "User"}: </span>
+                                        <span className="text-slate-700">{q.message}</span>
+                                    </p>
+                                    {isOwner && q.inquiryRiderId?._id && q.senderId?._id !== user?.id && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setReplyRiderId(q.inquiryRiderId._id)}
+                                            className="shrink-0 text-[11px] font-semibold text-indigo-600 hover:underline"
+                                        >
+                                            Reply
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <form onSubmit={sendInquiry} className="flex gap-2">
+                        <input
+                            placeholder={isOwner ? "Reply to rider's question (click Reply above)..." : "Ask if driver can pick you up from your sector..."}
+                            value={inquiryText}
+                            onChange={(e) => setInquiryText(e.target.value)}
+                            className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                        />
+                        <button type="submit" className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                            Send Question
+                        </button>
+                    </form>
+                </section>
+            )}
 
             {trip.pickup?.location?.coordinates && trip.destination?.location?.coordinates && (
                 <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm space-y-2">
