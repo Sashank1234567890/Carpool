@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiFetch } from "../api/client.js";
+import { useAuth } from "../hooks/useAuth.jsx";
 import { formatIST } from "../utils/time.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
 
 export function MyTripsPage() {
+    const { user } = useAuth();
     const [trips, setTrips] = useState([]);
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [msg, setMsg] = useState("");
 
     const load = async () => {
         setLoading(true);
@@ -43,15 +46,31 @@ export function MyTripsPage() {
         }
     };
 
+    const shareBooking = async (bookingId, studentsOnly) => {
+        setError("");
+        setMsg("");
+        try {
+            await apiFetch(`/api/bookings/${bookingId}/share`, {
+                method: "POST",
+                body: JSON.stringify({ studentsOnly })
+            });
+            setMsg(studentsOnly ? "Booking shared with verified college students!" : "Booking shared as a public trip!");
+            await load();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
     if (loading) return <LoadingState label="Loading your trips and bookings..." />;
     if (error) return <ErrorState message={error} onRetry={load} />;
 
     return (
         <div className="space-y-6">
+            {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</p>}
             <section className="space-y-3">
                 <h1 className="text-lg font-bold text-slate-900">My Shared Trips</h1>
                 {trips.length === 0 ? (
-                    <EmptyState title="No shared trips yet" subtitle="Search for a ride or post a new trip." />
+                    <EmptyState title="No shared trips yet" subtitle="Book a cab or join a shared ride from Home." />
                 ) : (
                     <div className="space-y-2.5">
                         {trips.map((t) => (
@@ -84,11 +103,31 @@ export function MyTripsPage() {
                                     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">{b.status}</span>
                                 </div>
                                 <p className="mt-1 text-xs text-slate-500">{formatIST(b.startsAt)} • ₹{b.estimatedFare}</p>
-                                <div className="mt-2 flex gap-2">
+                                <div className="mt-2 flex flex-wrap gap-3">
                                     {b.tripId && (
                                         <Link to={`/trips/${b.tripId}`} className="text-xs font-medium text-indigo-600 hover:underline">
                                             View Shared Trip
                                         </Link>
+                                    )}
+                                    {!b.tripId && ["ACCEPTED", "ARRIVING"].includes(b.status) && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => shareBooking(b._id, false)}
+                                                className="text-xs font-medium text-indigo-600 hover:underline"
+                                            >
+                                                Repost as Shared Ride
+                                            </button>
+                                            {user?.isVerifiedStudent && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => shareBooking(b._id, true)}
+                                                    className="text-xs font-medium text-emerald-700 hover:underline"
+                                                >
+                                                    Repost (Students Only)
+                                                </button>
+                                            )}
+                                        </>
                                     )}
                                     {["REQUESTED", "ACCEPTED", "ARRIVING"].includes(b.status) && (
                                         <button

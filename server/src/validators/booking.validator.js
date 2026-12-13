@@ -31,3 +31,9 @@ export const updateBookingStatusSchema = z.object({
     status: z.enum(["ACCEPTED", "REJECTED", "ARRIVING", "ONGOING", "COMPLETED", "CANCELLED"]),
     cancellationReason: z.string().trim().max(300).optional()
 });
+
+export const shareBookingSchema = z.object({
+    studentsOnly: z.boolean().optional().default(false),
+    sameGenderOnly: z.boolean().optional().default(false),
+    notes: z.string().trim().max(500).optional().default("")
+});

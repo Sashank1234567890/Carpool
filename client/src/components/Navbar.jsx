@@ -29,7 +29,6 @@ export function Navbar() {
                     {user ? (
                         <>
                             <Link to="/" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">Home</Link>
-                            <Link to="/trips/new" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">Post Trip</Link>
                             <Link to="/my-trips" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">My Trips</Link>
                             {isDriver && (
                                 <Link to="/driver" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">Driver</Link>

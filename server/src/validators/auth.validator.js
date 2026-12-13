@@ -11,7 +11,22 @@ export const registerSchema = z.object({
         "OTHER",
         "PREFER_NOT_TO_SAY"
     ]).optional(),
-    role: z.enum(["RIDER", "DRIVER"]).optional().default("RIDER")
+    role: z.enum(["RIDER", "DRIVER"]).optional().default("RIDER"),
+    licenseNumber: z.string().trim().min(5).max(30).regex(/^[A-Za-z0-9 -]+$/).optional(),
+    licenseDocumentKey: z.string().trim().min(3).max(300).optional(),
+    licenseExpiryDate: z.coerce.date().optional()
+}).superRefine((data, ctx) => {
+    if (data.role === "DRIVER") {
+        if (!data.licenseNumber) {
+            ctx.addIssue({ code: "custom", path: ["licenseNumber"], message: "Licence number is required for drivers" });
+        }
+        if (!data.licenseDocumentKey) {
+            ctx.addIssue({ code: "custom", path: ["licenseDocumentKey"], message: "Licence document is required for drivers" });
+        }
+        if (!data.licenseExpiryDate || data.licenseExpiryDate <= new Date()) {
+            ctx.addIssue({ code: "custom", path: ["licenseExpiryDate"], message: "Valid future licence expiry date is required for drivers" });
+        }
+    }
 });
 
 export const verifyEmailSchema = z.object({

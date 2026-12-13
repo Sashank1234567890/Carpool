@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import Otp from "../models/Otp.js";
 import Trip from "../models/Trip.js";
 import Booking from "../models/Booking.js";
+import DriverProfile from "../models/DriverProfile.js";
 import sendEmail from "../services/email.service.js";
 import { issueCsrfToken } from "../middleware/csrf.middleware.js";
 import { isTrustedIndianCollegeDomain } from "../services/student-verification.service.js";
@@ -107,7 +108,17 @@ export const register = async (req, res) => {
     let user;
 
     try {
-        const { name, email, password, age, gender, role } = req.body;
+        const {
+            name,
+            email,
+            password,
+            age,
+            gender,
+            role,
+            licenseNumber,
+            licenseDocumentKey,
+            licenseExpiryDate
+        } = req.body;
 
         const existingUser = await User.findOne({ email });
 
@@ -133,6 +144,16 @@ export const register = async (req, res) => {
             studentDomain
         });
 
+        if (selectedRole === "DRIVER") {
+            await DriverProfile.create({
+                userId: user._id,
+                licenseNumber,
+                licenseDocumentKey,
+                licenseExpiryDate,
+                verificationStatus: "PENDING"
+            });
+        }
+
         await createAndSendOtp(email);
 
         return res.status(201).json({
@@ -142,6 +163,7 @@ export const register = async (req, res) => {
     } catch (error) {
         if (user) {
             await User.deleteOne({ _id: user._id }).catch(() => {});
+            await DriverProfile.deleteOne({ userId: user._id }).catch(() => {});
             await Otp.deleteOne({
                 target: user.email,
                 purpose: OTP_PURPOSE
@@ -313,6 +335,17 @@ export const login = async (req, res) => {
                 success: false,
                 message: "Please verify your email before logging in."
             });
+        }
+
+        if (user.roles.includes("DRIVER") && !user.roles.includes("ADMIN")) {
+            const profile = await DriverProfile.findOne({ userId: user._id }).lean();
+            if (!profile || profile.verificationStatus !== "APPROVED") {
+                const statusText = profile?.verificationStatus || "PENDING";
+                return res.status(403).json({
+                    success: false,
+                    message: `Driver account is ${statusText.toLowerCase()}. Admin verification is required before login.`
+                });
+            }
         }
 
         setAuthCookie(res, createToken(user));

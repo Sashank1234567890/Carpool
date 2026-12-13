@@ -5,7 +5,6 @@ import { ProtectedRoute } from "./components/ProtectedRoute.jsx";
 import { AuthPage } from "./pages/AuthPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { SearchResultsPage } from "./pages/SearchResultsPage.jsx";
-import { CreateTripPage } from "./pages/CreateTripPage.jsx";
 import { TripDetailsPage } from "./pages/TripDetailsPage.jsx";
 import { MyTripsPage } from "./pages/MyTripsPage.jsx";
 import { DriverPage } from "./pages/DriverPage.jsx";
@@ -23,7 +22,6 @@ export default function App() {
                             <Route path="/auth" element={<AuthPage />} />
                             <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
                             <Route path="/search" element={<ProtectedRoute><SearchResultsPage /></ProtectedRoute>} />
-                            <Route path="/trips/new" element={<ProtectedRoute><CreateTripPage /></ProtectedRoute>} />
                             <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailsPage /></ProtectedRoute>} />
                             <Route path="/my-trips" element={<ProtectedRoute><MyTripsPage /></ProtectedRoute>} />
                             <Route path="/driver" element={<ProtectedRoute requireRole="DRIVER"><DriverPage /></ProtectedRoute>} />

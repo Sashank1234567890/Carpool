@@ -14,6 +14,7 @@ import app from "../src/app.js";
 import User from "../src/models/User.js";
 import Otp from "../src/models/Otp.js";
 import Trip from "../src/models/Trip.js";
+import DriverProfile from "../src/models/DriverProfile.js";
 import { setupTestDb, clearTestDb, teardownTestDb } from "./helpers/testDb.js";
 
 const extractOtp = () => {
@@ -197,5 +198,44 @@ describe("Phase 1: Auth, OTP, Student Badge, CSRF & Account Deletion", () => {
 
         const cancelledTrip = await Trip.findOne({ ownerId: user._id });
         expect(cancelledTrip.status).toBe("CANCELLED");
+    });
+
+    it("blocks driver login until admin approves their DriverProfile", async () => {
+        const regRes = await request(app)
+            .post("/api/auth/register")
+            .send({
+                name: "Pending Driver",
+                email: "pdriver@gmail.com",
+                password: "Password123!",
+                age: 29,
+                role: "DRIVER",
+                licenseNumber: "DL01202500011",
+                licenseDocumentKey: "docs/dl-pending",
+                licenseExpiryDate: new Date(Date.now() + 86400_000 * 365).toISOString()
+            });
+        expect(regRes.status).toBe(StatusCodes.CREATED);
+
+        const otp = extractOtp();
+        await request(app)
+            .post("/api/auth/verify-email")
+            .send({ email: "pdriver@gmail.com", otp });
+
+        // Unapproved driver cannot log in
+        const blockedLogin = await request(app)
+            .post("/api/auth/login")
+            .send({ email: "pdriver@gmail.com", password: "Password123!" });
+        expect(blockedLogin.status).toBe(StatusCodes.FORBIDDEN);
+
+        // Once admin approves DriverProfile, login succeeds
+        const driverUser = await User.findOne({ email: "pdriver@gmail.com" });
+        await DriverProfile.updateOne(
+            { userId: driverUser._id },
+            { $set: { verificationStatus: "APPROVED" } }
+        );
+
+        const okLogin = await request(app)
+            .post("/api/auth/login")
+            .send({ email: "pdriver@gmail.com", password: "Password123!" });
+        expect(okLogin.status).toBe(StatusCodes.OK);
     });
 });

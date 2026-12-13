@@ -237,4 +237,76 @@ describe("Phase 3: Cab Bookings & Atomic Driver Overlap Guard", () => {
         expect(trip.studentsOnly).toBe(true);
         expect(trip.estimatedFare).toBe(1200);
     });
+
+    it("lets a verified student repost an accepted private booking as studentsOnly", async () => {
+        const driver = await User.create({
+            name: "Cab Driver 3",
+            email: "driver3@gmail.com",
+            passwordHash: "hash",
+            age: 35,
+            roles: ["DRIVER"],
+            isEmailVerified: true
+        });
+        const student = await User.create({
+            name: "Student Reposter",
+            email: "repost@iitd.ac.in",
+            passwordHash: "hash",
+            age: 21,
+            roles: ["RIDER"],
+            isEmailVerified: true,
+            isVerifiedStudent: true
+        });
+        await DriverProfile.create({
+            userId: driver._id,
+            licenseNumber: "DL4455667788",
+            licenseDocumentKey: "docs/dl3",
+            licenseExpiryDate: new Date(Date.now() + 86400_000 * 365),
+            verificationStatus: "APPROVED"
+        });
+        const cab = await Cab.create({
+            driverId: driver._id,
+            vehicleNumber: "DL01CA3333",
+            vehicleModel: "Ertiga",
+            vehicleType: "SUV",
+            totalSeats: 6,
+            luggageCapacity: 4,
+            fare: 900,
+            rcDocumentKey: "docs/rc3",
+            verificationStatus: "APPROVED",
+            isOnline: true
+        });
+
+        const sAuth = authCookies(student._id);
+        const dAuth = authCookies(driver._id);
+
+        const bookRes = await request(app)
+            .post("/api/bookings")
+            .set("Cookie", sAuth.cookies)
+            .set("x-csrf-token", sAuth.csrf)
+            .send({
+                cabId: cab._id.toString(),
+                pickup: { name: "IIT Delhi", coordinates: [77.19, 28.54] },
+                drop: { name: "IGI Airport", coordinates: [77.08, 28.55] },
+                startsAt: new Date(Date.now() + 3600_000).toISOString(),
+                endsAt: new Date(Date.now() + 7200_000).toISOString(),
+                isShareable: false
+            });
+        expect(bookRes.status).toBe(StatusCodes.CREATED);
+
+        await request(app)
+            .patch(`/api/bookings/${bookRes.body.data._id}/status`)
+            .set("Cookie", dAuth.cookies)
+            .set("x-csrf-token", dAuth.csrf)
+            .send({ status: "ACCEPTED" });
+
+        const shareRes = await request(app)
+            .post(`/api/bookings/${bookRes.body.data._id}/share`)
+            .set("Cookie", sAuth.cookies)
+            .set("x-csrf-token", sAuth.csrf)
+            .send({ studentsOnly: true });
+
+        expect(shareRes.status).toBe(StatusCodes.CREATED);
+        expect(shareRes.body.data.trip.studentsOnly).toBe(true);
+        expect(shareRes.body.data.trip.availableSeats).toBe(5);
+    });
 });

@@ -15,6 +15,9 @@ export function AuthPage() {
         age: 18,
         gender: "PREFER_NOT_TO_SAY",
         role: "RIDER",
+        licenseNumber: "",
+        licenseDocumentKey: "",
+        licenseExpiryDate: "",
         otp: ""
     });
     const [busy, setBusy] = useState(false);
@@ -41,10 +44,19 @@ export function AuthPage() {
                         password: form.password,
                         age: Number(form.age),
                         gender: form.gender,
-                        role: form.role
+                        role: form.role,
+                        ...(form.role === "DRIVER" ? {
+                            licenseNumber: form.licenseNumber,
+                            licenseDocumentKey: form.licenseDocumentKey,
+                            licenseExpiryDate: form.licenseExpiryDate
+                        } : {})
                     })
                 });
-                setInfo("Account created! Enter the 6-digit OTP sent to your email.");
+                setInfo(
+                    form.role === "DRIVER"
+                        ? "Account created! Verify your email OTP, then wait for admin approval before logging in."
+                        : "Account created! Enter the 6-digit OTP sent to your email."
+                );
                 setMode("otp");
             } else {
                 await apiFetch("/api/auth/verify-email", {
@@ -126,6 +138,25 @@ export function AuthPage() {
                                 <option value="OTHER">Other</option>
                             </select>
                         </div>
+                        {form.role === "DRIVER" && (
+                            <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                                <p className="text-xs font-semibold text-amber-900">
+                                    Driver Verification (admin approval required before login)
+                                </p>
+                                <div>
+                                    <label htmlFor="licenseNumber" className="block text-xs font-medium text-slate-700">Licence Number</label>
+                                    <input id="licenseNumber" required placeholder="DL01 20220012345" value={form.licenseNumber} onChange={update("licenseNumber")} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                                </div>
+                                <div>
+                                    <label htmlFor="licenseDocumentKey" className="block text-xs font-medium text-slate-700">Licence Document Key / URL</label>
+                                    <input id="licenseDocumentKey" required placeholder="docs/dl-front.jpg" value={form.licenseDocumentKey} onChange={update("licenseDocumentKey")} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                                </div>
+                                <div>
+                                    <label htmlFor="licenseExpiryDate" className="block text-xs font-medium text-slate-700">Licence Expiry Date</label>
+                                    <input id="licenseExpiryDate" type="date" required value={form.licenseExpiryDate} onChange={update("licenseExpiryDate")} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                                </div>
+                            </div>
+                        )}
                     </>
                 )}
 

@@ -33,7 +33,9 @@ export async function apiFetch(path, options = {}) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const message = data?.errors?.[0]?.message || data?.message || "Request failed";
+        const message = data?.errors?.[0]?.message
+            || data?.message
+            || (res.status >= 500 ? "Backend server unreachable on port 5000." : "Request failed");
         const err = new Error(message);
         err.status = res.status;
         err.data = data;

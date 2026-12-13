@@ -236,6 +236,89 @@ export async function updateBookingStatus(actorId, bookingId, nextStatus, cancel
     return booking;
 }
 
+export async function shareAcceptedBooking(rider, bookingId, { studentsOnly = false, sameGenderOnly = false, notes = "" } = {}) {
+    if (studentsOnly && !rider.isVerifiedStudent) {
+        throw new AppError("Only verified students can create a students-only shared ride", StatusCodes.FORBIDDEN);
+    }
+
+    const session = await mongoose.startSession();
+    try {
+        let result;
+        await session.withTransaction(async () => {
+            const booking = await Booking.findOne({
+                _id: bookingId,
+                riderId: rider._id,
+                status: { $in: ["ACCEPTED", "ARRIVING"] }
+            }).session(session);
+
+            if (!booking) {
+                throw new AppError("Accepted booking not found", StatusCodes.NOT_FOUND);
+            }
+            if (booking.tripId) {
+                throw new AppError("This booking is already shared as a trip", StatusCodes.CONFLICT);
+            }
+
+            const cab = await Cab.findById(booking.cabId).session(session);
+            const freeSeats = Math.max(0, cab.totalSeats - booking.seatsRequested);
+            const freeLuggage = Math.max(0, cab.luggageCapacity - booking.luggageRequested);
+
+            if (freeSeats < 1) {
+                throw new AppError("No free seats left in this cab to share", StatusCodes.BAD_REQUEST);
+            }
+
+            const [trip] = await Trip.create([{
+                ownerId: booking.riderId,
+                bookingId: booking._id,
+                driverId: booking.driverId,
+                cabId: booking.cabId,
+                memberIds: [booking.riderId],
+                pickup: booking.pickup,
+                destination: booking.drop,
+                startsAt: booking.startsAt,
+                endsAt: booking.endsAt,
+                totalSeats: cab.totalSeats,
+                maxBookableSeats: Math.max(1, cab.totalSeats - 1),
+                bookedSeats: booking.seatsRequested,
+                availableSeats: freeSeats,
+                luggageCapacity: cab.luggageCapacity,
+                bookedLuggage: booking.luggageRequested,
+                availableLuggage: freeLuggage,
+                estimatedFare: booking.estimatedFare,
+                studentsOnly,
+                sameGenderOnly,
+                notes,
+                visibility: studentsOnly ? "COLLEGE_ONLY" : "PUBLIC",
+                status: "OPEN"
+            }], { session });
+
+            booking.isShareable = true;
+            booking.studentsOnly = studentsOnly;
+            booking.tripId = trip._id;
+            await booking.save({ session });
+
+            await User.updateOne(
+                { _id: booking.riderId },
+                {
+                    $push: {
+                        acceptedTripWindows: {
+                            tripId: trip._id,
+                            startsAt: booking.startsAt,
+                            endsAt: booking.endsAt
+                        }
+                    }
+                },
+                { session }
+            );
+
+            result = { booking, trip };
+        });
+
+        return result;
+    } finally {
+        await session.endSession();
+    }
+}
+
 export async function listMyBookings(userId) {
     return Booking.find({
         $or: [{ riderId: userId }, { driverId: userId }]

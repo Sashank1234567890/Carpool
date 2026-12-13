@@ -9,6 +9,10 @@ const sendEmail = async ({ to, subject, text, html }) => {
     } = process.env;
 
     if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+        if (process.env.NODE_ENV === "development") {
+            console.warn(`[DEV EMAIL] To: ${to} | Subject: ${subject} | Body: ${text}`);
+            return;
+        }
         throw new Error("SMTP_NOT_CONFIGURED");
     }
 

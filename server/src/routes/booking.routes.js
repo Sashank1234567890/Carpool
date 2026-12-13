@@ -2,10 +2,11 @@ import { Router } from "express";
 import { StatusCodes } from "http-status-codes";
 
 import protect from "../middleware/auth.middleware.js";
-import { createBookingSchema, updateBookingStatusSchema } from "../validators/booking.validator.js";
+import { createBookingSchema, updateBookingStatusSchema, shareBookingSchema } from "../validators/booking.validator.js";
 import {
     createBooking,
     updateBookingStatus,
+    shareAcceptedBooking,
     listMyBookings
 } from "../services/booking.service.js";
 
@@ -48,6 +49,20 @@ router.patch("/:bookingId/status", async (req, res, next) => {
             success: true,
             message: `Booking updated to ${status}`,
             data: booking
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.post("/:bookingId/share", async (req, res, next) => {
+    try {
+        const data = shareBookingSchema.parse(req.body || {});
+        const result = await shareAcceptedBooking(req.user, req.params.bookingId, data);
+        res.status(StatusCodes.CREATED).json({
+            success: true,
+            message: "Booking shared as a trip",
+            data: result
         });
     } catch (error) {
         next(error);
