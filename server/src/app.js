@@ -42,12 +42,16 @@ import adminDriverRoutes from "./routes/admin-driver.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import tripRoutes from "./routes/trip.routes.js";
 import requestRoutes from "./routes/request.routes.js";
+import studentVerificationRoutes from "./routes/student-verification.routes.js";
+import adminStudentRoutes from "./routes/admin-student.routes.js";
 
 app.use("/api/drivers", driverRoutes);
 app.use("/api/admin/driver-verification", adminDriverRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/trips", tripRoutes);
 app.use("/api/requests", requestRoutes);
+app.use("/api/student-verification", studentVerificationRoutes);
+app.use("/api/admin/student-verification", adminStudentRoutes);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
