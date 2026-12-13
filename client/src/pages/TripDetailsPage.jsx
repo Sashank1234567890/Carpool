@@ -3,10 +3,14 @@ import { useParams } from "react-router";
 import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
 import { ErrorState, LoadingState } from "../components/StateViews.jsx";
+import { CabMap } from "../components/CabMap.jsx";
+import { useSocket } from "../hooks/useSocket.js";
 
 export function TripDetailsPage() {
     const { tripId } = useParams();
+    const socket = useSocket();
     const [data, setData] = useState(null);
+    const [liveCoords, setLiveCoords] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [msg, setMsg] = useState("");
@@ -27,6 +31,29 @@ export function TripDetailsPage() {
     useEffect(() => {
         load();
     }, [tripId]);
+
+    useEffect(() => {
+        if (!data?.isMember || !data?.trip?.bookingId) return;
+
+        apiFetch(`/api/bookings/${data.trip.bookingId}/location`)
+            .then((res) => {
+                if (res.data?.location?.coordinates) {
+                    setLiveCoords(res.data.location.coordinates);
+                }
+            })
+            .catch(() => {});
+
+        socket.emit("trip:subscribe-location", { tripId });
+        const onLocation = (payload) => {
+            if (Array.isArray(payload?.coordinates)) {
+                setLiveCoords(payload.coordinates);
+            }
+        };
+        socket.on("cab:location", onLocation);
+        return () => {
+            socket.off("cab:location", onLocation);
+        };
+    }, [data?.isMember, data?.trip?.bookingId, tripId, socket]);
 
     const act = async (url, successText) => {
         setError("");
@@ -118,6 +145,17 @@ export function TripDetailsPage() {
                     )}
                 </div>
             </section>
+
+            {isMember && trip.bookingId && liveCoords && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2">
+                    <h2 className="text-sm font-bold text-slate-900">Live Cab Location</h2>
+                    <CabMap
+                        center={liveCoords}
+                        markers={[{ coordinates: liveCoords, label: "Your Cab (Live)", exact: true }]}
+                        height="200px"
+                    />
+                </section>
+            )}
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="text-sm font-bold text-slate-900">Members & Fare Split</h2>

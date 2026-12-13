@@ -327,3 +327,40 @@ export async function listMyBookings(userId) {
         .limit(50)
         .lean();
 }
+
+export async function getExactBookingLocation(viewer, bookingId) {
+    const booking = await Booking.findById(bookingId).lean();
+    if (!booking) {
+        throw new AppError("Booking not found", StatusCodes.NOT_FOUND);
+    }
+
+    const viewerId = viewer._id.toString();
+    const isAdmin = viewer.roles?.includes("ADMIN");
+    const isDriver = booking.driverId.toString() === viewerId;
+    const isRider = booking.riderId.toString() === viewerId;
+
+    let isTripMember = false;
+    if (booking.tripId && !isDriver && !isRider && !isAdmin) {
+        const trip = await Trip.findById(booking.tripId).select("memberIds").lean();
+        isTripMember = Boolean(trip?.memberIds?.some(id => id.toString() === viewerId));
+    }
+
+    if (!isAdmin && !isDriver && !isRider && !isTripMember) {
+        throw new AppError("Not authorized to view live cab location", StatusCodes.FORBIDDEN);
+    }
+
+    if (!["ACCEPTED", "ARRIVING", "ONGOING"].includes(booking.status)) {
+        return { cabId: booking.cabId, location: null, lastLocationAt: null };
+    }
+
+    const cab = await Cab.findById(booking.cabId).select("isOnline location lastLocationAt").lean();
+    if (!cab || !cab.isOnline) {
+        return { cabId: booking.cabId, location: null, lastLocationAt: null };
+    }
+
+    return {
+        cabId: cab._id,
+        location: cab.location || null,
+        lastLocationAt: cab.lastLocationAt || null
+    };
+}

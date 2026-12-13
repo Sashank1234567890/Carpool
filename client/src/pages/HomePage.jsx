@@ -4,6 +4,7 @@ import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { toLocalDateTimeInput } from "../utils/time.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
+import { CabMap } from "../components/CabMap.jsx";
 
 export function HomePage() {
     const { user } = useAuth();
@@ -195,9 +196,19 @@ export function HomePage() {
                 {loadingCabs ? (
                     <LoadingState label="Finding online cabs..." />
                 ) : cabs.length === 0 ? (
-                    <EmptyState title="No cabs online right now" subtitle="You can still post or search for shared trips above." />
+                    <EmptyState title="No cabs online right now" subtitle="You can still search for shared trips above." />
                 ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <>
+                        <CabMap
+                            markers={cabs
+                                .filter((c) => c.approximateLocation?.coordinates)
+                                .map((c) => ({
+                                    coordinates: c.approximateLocation.coordinates,
+                                    label: `${c.vehicleModel} (₹${c.fare}) — approx. area`,
+                                    exact: false
+                                }))}
+                        />
+                        <div className="grid gap-3 sm:grid-cols-2">
                         {cabs.map((cab) => (
                             <div key={cab.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                                 <div className="flex items-start justify-between">
@@ -227,7 +238,8 @@ export function HomePage() {
                                 </div>
                             </div>
                         ))}
-                    </div>
+                        </div>
+                    </>
                 )}
             </section>
         </div>

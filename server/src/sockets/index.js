@@ -1,0 +1,166 @@
+import { Server } from "socket.io";
+import jwt from "jsonwebtoken";
+
+import User from "../models/User.js";
+import Cab from "../models/Cab.js";
+import Booking from "../models/Booking.js";
+import Trip from "../models/Trip.js";
+
+let ioInstance = null;
+
+export function getIO() {
+    return ioInstance;
+}
+
+function parseCookies(cookieHeader = "") {
+    const out = {};
+    for (const part of cookieHeader.split(";")) {
+        const idx = part.indexOf("=");
+        if (idx === -1) continue;
+        const k = part.slice(0, idx).trim();
+        const v = decodeURIComponent(part.slice(idx + 1).trim());
+        out[k] = v;
+    }
+    return out;
+}
+
+export function attachSockets(httpServer) {
+    const io = new Server(httpServer, {
+        cors: {
+            origin: process.env.CLIENT_URL || "http://localhost:5173",
+            credentials: true
+        }
+    });
+
+    io.use(async (socket, next) => {
+        try {
+            const cookies = parseCookies(socket.handshake.headers?.cookie || "");
+            const cookieName = process.env.COOKIE_NAME || "cabpool_token";
+            const token = cookies[cookieName];
+
+            if (!token) {
+                return next(new Error("Authentication required"));
+            }
+
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            const user = await User.findById(decoded.sub);
+            if (!user || user.isDeleted || user.suspendedAt) {
+                return next(new Error("Account unavailable"));
+            }
+
+            socket.user = user;
+            return next();
+        } catch {
+            return next(new Error("Invalid authentication"));
+        }
+    });
+
+    io.on("connection", (socket) => {
+        const userId = socket.user._id.toString();
+        socket.join(`user:${userId}`);
+
+        if (socket.user.roles?.includes("ADMIN")) {
+            socket.join("admin:reports");
+        }
+
+        // Subscribe to exact live cab location for a Trip (accepted members, driver, or admin only)
+        socket.on("trip:subscribe-location", async ({ tripId }, ack) => {
+            try {
+                const trip = await Trip.findById(tripId).lean();
+                if (!trip) return ack?.({ ok: false, message: "Trip not found" });
+
+                const isMember = trip.memberIds.some(id => id.toString() === userId);
+                const isDriver = trip.driverId?.toString() === userId;
+                const isAdmin = socket.user.roles?.includes("ADMIN");
+
+                if (!isMember && !isDriver && !isAdmin) {
+                    return ack?.({ ok: false, message: "Unauthorized" });
+                }
+
+                socket.join(`trip:${tripId}`);
+                return ack?.({ ok: true });
+            } catch {
+                return ack?.({ ok: false, message: "Failed to subscribe" });
+            }
+        });
+
+        // Subscribe to exact live cab location for a Booking (rider, driver, or admin only)
+        socket.on("booking:subscribe-location", async ({ bookingId }, ack) => {
+            try {
+                const booking = await Booking.findById(bookingId).lean();
+                if (!booking) return ack?.({ ok: false, message: "Booking not found" });
+
+                const isRider = booking.riderId.toString() === userId;
+                const isDriver = booking.driverId.toString() === userId;
+                const isAdmin = socket.user.roles?.includes("ADMIN");
+
+                if (!isRider && !isDriver && !isAdmin) {
+                    return ack?.({ ok: false, message: "Unauthorized" });
+                }
+
+                socket.join(`booking:${bookingId}`);
+                return ack?.({ ok: true });
+            } catch {
+                return ack?.({ ok: false, message: "Failed to subscribe" });
+            }
+        });
+
+        // Driver pushes exact live coordinates; broadcast ONLY to authorized active rooms
+        socket.on("driver:location", async ({ cabId, lng, lat }, ack) => {
+            try {
+                if (typeof lng !== "number" || typeof lat !== "number" || lng < -180 || lng > 180 || lat < -90 || lat > 90) {
+                    return ack?.({ ok: false, message: "Invalid coordinates" });
+                }
+
+                const cab = await Cab.findOneAndUpdate(
+                    {
+                        _id: cabId,
+                        driverId: socket.user._id,
+                        isOnline: true,
+                        verificationStatus: "APPROVED",
+                        status: "ACTIVE"
+                    },
+                    {
+                        $set: {
+                            location: { type: "Point", coordinates: [lng, lat] },
+                            lastLocationAt: new Date()
+                        }
+                    },
+                    { returnDocument: "after" }
+                );
+
+                if (!cab) {
+                    return ack?.({ ok: false, message: "Online approved cab not found" });
+                }
+
+                const payload = {
+                    cabId: cab._id.toString(),
+                    coordinates: [lng, lat],
+                    updatedAt: cab.lastLocationAt.toISOString()
+                };
+
+                const activeBookings = await Booking.find({
+                    cabId: cab._id,
+                    status: { $in: ["ACCEPTED", "ARRIVING", "ONGOING"] }
+                }).select("_id tripId").lean();
+
+                socket.emit("cab:location", payload);
+                io.to("admin:reports").emit("cab:location", payload);
+
+                for (const b of activeBookings) {
+                    io.to(`booking:${b._id.toString()}`).emit("cab:location", payload);
+                    if (b.tripId) {
+                        io.to(`trip:${b.tripId.toString()}`).emit("cab:location", payload);
+                    }
+                }
+
+                return ack?.({ ok: true });
+            } catch {
+                return ack?.({ ok: false, message: "Location update failed" });
+            }
+        });
+    });
+
+    ioInstance = io;
+    return io;
+}

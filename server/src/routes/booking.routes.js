@@ -7,7 +7,8 @@ import {
     createBooking,
     updateBookingStatus,
     shareAcceptedBooking,
-    listMyBookings
+    listMyBookings,
+    getExactBookingLocation
 } from "../services/booking.service.js";
 
 const router = Router();
@@ -64,6 +65,15 @@ router.post("/:bookingId/share", async (req, res, next) => {
             message: "Booking shared as a trip",
             data: result
         });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get("/:bookingId/location", async (req, res, next) => {
+    try {
+        const data = await getExactBookingLocation(req.user, req.params.bookingId);
+        res.json({ success: true, data });
     } catch (error) {
         next(error);
     }

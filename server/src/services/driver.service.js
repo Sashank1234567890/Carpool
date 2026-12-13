@@ -169,3 +169,32 @@ export async function listOnlineCabs() {
       : null
   }));
 }
+
+export async function listNearbyCabs(lng, lat, maxDistanceMeters = 5000) {
+  const cabs = await Cab.find({
+    isOnline: true,
+    verificationStatus: "APPROVED",
+    status: "ACTIVE",
+    location: {
+      $near: {
+        $geometry: { type: "Point", coordinates: [lng, lat] },
+        $maxDistance: maxDistanceMeters
+      }
+    }
+  })
+    .select("vehicleModel vehicleType totalSeats luggageCapacity fare location")
+    .limit(30)
+    .lean();
+
+  return cabs.map((cab) => ({
+    id: cab._id,
+    vehicleModel: cab.vehicleModel,
+    vehicleType: cab.vehicleType,
+    totalSeats: cab.totalSeats,
+    luggageCapacity: cab.luggageCapacity,
+    fare: cab.fare,
+    approximateLocation: cab.location?.coordinates?.length === 2
+      ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
+      : null
+  }));
+}

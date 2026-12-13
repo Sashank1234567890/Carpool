@@ -9,7 +9,8 @@ import {
   submitVehicleApplication,
   getDriverVerification,
   updateCabSettings,
-  listOnlineCabs
+  listOnlineCabs,
+  listNearbyCabs
 } from "../services/driver.service.js";
 
 export async function applyAsDriver(req, res, next) {
@@ -85,6 +86,21 @@ export async function getOnlineCabs(req, res, next) {
       success: true,
       data: cabs
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getNearbyCabs(req, res, next) {
+  try {
+    const lng = Number(req.query.lng);
+    const lat = Number(req.query.lat);
+    const maxDistance = Number(req.query.maxDistance || 5000);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat) || lng < -180 || lng > 180 || lat < -90 || lat > 90) {
+      return res.status(400).json({ success: false, message: "Valid lng and lat query params required" });
+    }
+    const cabs = await listNearbyCabs(lng, lat, Math.min(25000, Math.max(500, maxDistance)));
+    res.json({ success: true, data: cabs });
   } catch (error) {
     next(error);
   }
