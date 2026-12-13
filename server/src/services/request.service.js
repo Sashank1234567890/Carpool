@@ -61,6 +61,87 @@ export async function requestToJoin(user, tripId, bags = 0, { customPickup = "",
         throw new AppError("You are already a member of this trip", StatusCodes.CONFLICT);
     }
 
+    if (trip.bookingMode === "INSTANT") {
+        const session = await mongoose.startSession();
+        try {
+            let instantReq;
+            await session.withTransaction(async () => {
+                const updatedTrip = await Trip.findOneAndUpdate(
+                    {
+                        _id: trip._id,
+                        status: "OPEN",
+                        availableSeats: { $gte: 1 },
+                        availableLuggage: { $gte: bags },
+                        memberIds: { $ne: user._id }
+                    },
+                    {
+                        $inc: {
+                            availableSeats: -1,
+                            bookedSeats: 1,
+                            availableLuggage: -bags,
+                            bookedLuggage: bags
+                        },
+                        $addToSet: { memberIds: user._id }
+                    },
+                    { session, returnDocument: "after" }
+                );
+
+                if (!updatedTrip) {
+                    throw new AppError("Trip is full or does not have enough seats/luggage", StatusCodes.CONFLICT);
+                }
+                if (updatedTrip.availableSeats === 0) {
+                    updatedTrip.status = "FULL";
+                    await updatedTrip.save({ session });
+                }
+
+                const updatedUser = await User.findOneAndUpdate(
+                    {
+                        _id: user._id,
+                        acceptedTripWindows: {
+                            $not: {
+                                $elemMatch: {
+                                    startsAt: { $lt: updatedTrip.endsAt },
+                                    endsAt: { $gt: updatedTrip.startsAt }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        $push: {
+                            acceptedTripWindows: {
+                                tripId: updatedTrip._id,
+                                startsAt: updatedTrip.startsAt,
+                                endsAt: updatedTrip.endsAt
+                            }
+                        }
+                    },
+                    { session, returnDocument: "after" }
+                );
+
+                if (!updatedUser) {
+                    throw new AppError("You already have an overlapping accepted trip", StatusCodes.CONFLICT);
+                }
+
+                instantReq = await JoinRequest.findOneAndUpdate(
+                    { tripId: trip._id, userId: user._id },
+                    { $set: { bags, customPickup, message, status: "ACCEPTED" } },
+                    { upsert: true, session, returnDocument: "after", runValidators: true }
+                );
+
+                await Notification.create([{
+                    userId: trip.ownerId._id,
+                    type: "TRIP",
+                    title: "Instant Booking Confirmed",
+                    message: `${user.name} instantly booked a seat on your ride to ${trip.destination.name}.`,
+                    referenceId: trip._id
+                }], { session });
+            });
+            return instantReq;
+        } finally {
+            await session.endSession();
+        }
+    }
+
     const joinRequest = await JoinRequest.findOneAndUpdate(
         { tripId: trip._id, userId: user._id },
         { $set: { bags, customPickup, message, status: "PENDING" } },

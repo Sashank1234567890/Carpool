@@ -24,6 +24,7 @@ export function DriverPage() {
         luggageCapacity: 3,
         estimatedFare: 600,
         maxPickupDistance: 15,
+        bookingMode: "APPROVAL",
         notes: ""
     });
 
@@ -79,6 +80,7 @@ export function DriverPage() {
                     luggageCapacity: Number(rideForm.luggageCapacity),
                     estimatedFare: Number(rideForm.estimatedFare),
                     maxPickupDistance: Number(rideForm.maxPickupDistance),
+                    bookingMode: rideForm.bookingMode,
                     notes: rideForm.notes
                 })
             });
@@ -239,7 +241,13 @@ export function DriverPage() {
                             </div>
                         </div>
 
-                        <input placeholder="Notes (e.g. AC on, highway route, pickup near metro)" value={rideForm.notes} onChange={(e) => setRideForm({ ...rideForm, notes: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                            <select value={rideForm.bookingMode} onChange={(e) => setRideForm({ ...rideForm, bookingMode: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                                <option value="APPROVAL">Request Mode (Review riders)</option>
+                                <option value="INSTANT">Instant Booking (Auto-confirm)</option>
+                            </select>
+                            <input placeholder="Notes (e.g. AC on, highway route)" value={rideForm.notes} onChange={(e) => setRideForm({ ...rideForm, notes: e.target.value })} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
+                        </div>
 
                         <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-indigo-700 hover:to-violet-700">
                             Publish Ride

@@ -12,11 +12,13 @@ const pointSchema = z.object({
 export const createTripSchema = z.object({
     pickup: pointSchema,
     destination: pointSchema,
+    stopovers: z.array(pointSchema).max(5).optional().default([]),
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date(),
     totalSeats: z.number().int().min(2).max(12),
     luggageCapacity: z.number().int().min(0).max(20).default(0),
     estimatedFare: z.number().int().min(0).max(50000),
+    bookingMode: z.enum(["INSTANT", "APPROVAL"]).optional().default("APPROVAL"),
     sameGenderOnly: z.boolean().default(false),
     studentsOnly: z.boolean().default(false),
     maxPickupDistance: z.number().min(1).max(30).default(15),
@@ -28,6 +30,10 @@ export const createTripSchema = z.object({
     data => data.endsAt > data.startsAt,
     { message: "End time must be after start time", path: ["endsAt"] }
 );
+
+export const multiDateTripSchema = createTripSchema.safeExtend({
+    dates: z.array(z.coerce.date()).min(1).max(10)
+});
 
 export const editTripSchema = z.object({
     estimatedFare: z.number().int().min(0).max(50000).optional(),

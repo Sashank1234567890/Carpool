@@ -106,11 +106,13 @@ describe("Phase 6: Chat Privacy, Phone Masking, Socket Eviction, Block, Report &
         expect(outTrip.status).toBe(StatusCodes.OK);
         expect(outTrip.body.data.members[0].phone).toBeUndefined();
 
-        // Member sees phone numbers & can send/read chat
+        // Zero-contact rule: even accepted members never see each other's phone numbers or emails
         const memTrip = await request(app)
             .get(`/api/trips/${trip._id}`)
             .set("Cookie", memberAuth.cookies);
-        expect(memTrip.body.data.members.find(m => m.id === owner._id.toString()).phone).toBe("9999900001");
+        const ownerInMembers = memTrip.body.data.members.find(m => m.id === owner._id.toString());
+        expect(ownerInMembers.phone).toBeUndefined();
+        expect(ownerInMembers.email).toBeUndefined();
 
         const sendRes = await request(app)
             .post(`/api/chat/${trip._id}`)

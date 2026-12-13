@@ -239,9 +239,6 @@ export function TripDetailsPage() {
                                                 Student
                                             </span>
                                         )}
-                                        {isMember && m.phone && (
-                                            <p className="text-xs text-slate-500">Phone: {m.phone}</p>
-                                        )}
                                     </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">

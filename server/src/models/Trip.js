@@ -34,6 +34,9 @@ const tripSchema = new mongoose.Schema({
         type: geoPointSchema,
         required: true
     },
+    stopovers: [{
+        type: geoPointSchema
+    }],
     startsAt: {
         type: Date,
         required: true

@@ -7,7 +7,7 @@ import User from "../models/User.js";
 import Block from "../models/Block.js";
 import JoinRequest from "../models/JoinRequest.js";
 import Notification from "../models/Notification.js";
-import { matchTrips } from "./matching.service.js";
+import { matchTrips, haversineKm } from "./matching.service.js";
 import { splitFareByMemberIds, splitFareWeighted } from "./fare.service.js";
 
 const toGeoPoint = (input) => ({
@@ -32,10 +32,52 @@ export async function getBlockedUserIds(userId) {
     return Array.from(ids);
 }
 
+const MAX_RIDES_PER_DAY = Number(process.env.MAX_RIDES_PER_DAY || 3);
+const MIN_DEPARTURE_GAP_MIN = Number(process.env.MIN_DEPARTURE_GAP_MIN || 60);
+const MAX_FARE_PER_KM = Number(process.env.MAX_FARE_PER_KM || 35);
+
+export function computeMaxAllowedFare(pickupCoords, destCoords, totalSeats = 4) {
+    if (!Array.isArray(pickupCoords) || !Array.isArray(destCoords)) return 50000;
+    const distKm = haversineKm(pickupCoords, destCoords);
+    return Math.max(1000, Math.ceil(distKm * MAX_FARE_PER_KM) * Math.max(1, totalSeats - 1));
+}
+
+async function assertDailyCarpoolLimits(ownerId, startsAt) {
+    const dayStart = new Date(startsAt);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+
+    const sameDayTrips = await Trip.find({
+        ownerId,
+        status: { $in: ["OPEN", "FULL"] },
+        startsAt: { $gte: dayStart, $lt: dayEnd }
+    }).select("startsAt").lean();
+
+    if (sameDayTrips.length >= MAX_RIDES_PER_DAY) {
+        throw new AppError(`Carpooling limit: maximum ${MAX_RIDES_PER_DAY} published rides per day`, StatusCodes.TOO_MANY_REQUESTS);
+    }
+
+    const gapMs = MIN_DEPARTURE_GAP_MIN * 60 * 1000;
+    const tooClose = sameDayTrips.some(
+        (t) => Math.abs(new Date(t.startsAt).getTime() - new Date(startsAt).getTime()) < gapMs
+    );
+    if (tooClose) {
+        throw new AppError(`Departures must be at least ${MIN_DEPARTURE_GAP_MIN} minutes apart`, StatusCodes.CONFLICT);
+    }
+}
+
 export async function createTrip(owner, data) {
     if (data.studentsOnly && !owner.isVerifiedStudent) {
         throw new AppError("Only verified students can create a students-only trip", StatusCodes.FORBIDDEN);
     }
+
+    const maxFare = computeMaxAllowedFare(data.pickup.coordinates, data.destination.coordinates, data.totalSeats);
+    if (data.estimatedFare > maxFare) {
+        throw new AppError(`Fare exceeds cost-sharing cap (max ₹${maxFare} for this distance)`, StatusCodes.BAD_REQUEST);
+    }
+
+    await assertDailyCarpoolLimits(owner._id, data.startsAt);
 
     const session = await mongoose.startSession();
     try {
@@ -77,6 +119,7 @@ export async function createTrip(owner, data) {
                 memberIds: [owner._id],
                 pickup: toGeoPoint(data.pickup),
                 destination: toGeoPoint(data.destination),
+                stopovers: (data.stopovers || []).map(toGeoPoint),
                 startsAt: data.startsAt,
                 endsAt: data.endsAt,
                 totalSeats: data.totalSeats,
@@ -87,6 +130,7 @@ export async function createTrip(owner, data) {
                 bookedLuggage: 0,
                 availableLuggage: data.luggageCapacity,
                 estimatedFare: data.estimatedFare,
+                bookingMode: data.bookingMode || "APPROVAL",
                 sameGenderOnly: data.sameGenderOnly,
                 studentsOnly: data.studentsOnly,
                 pickupRules: { maxPickupDistance: data.maxPickupDistance || 15 },
@@ -102,6 +146,56 @@ export async function createTrip(owner, data) {
     } finally {
         await session.endSession();
     }
+}
+
+export async function createReturnTrip(owner, sourceTripId, { startsAt, endsAt }) {
+    const source = await Trip.findOne({ _id: sourceTripId, ownerId: owner._id }).lean();
+    if (!source) {
+        throw new AppError("Source trip not found", StatusCodes.NOT_FOUND);
+    }
+
+    // Stopovers are intentionally NOT copied on return rides per Section 19
+    return createTrip(owner, {
+        pickup: {
+            name: source.destination.name,
+            address: source.destination.address,
+            coordinates: source.destination.location.coordinates
+        },
+        destination: {
+            name: source.pickup.name,
+            address: source.pickup.address,
+            coordinates: source.pickup.location.coordinates
+        },
+        stopovers: [],
+        startsAt,
+        endsAt,
+        totalSeats: source.totalSeats,
+        luggageCapacity: source.luggageCapacity,
+        estimatedFare: source.estimatedFare,
+        bookingMode: source.bookingMode,
+        sameGenderOnly: source.sameGenderOnly,
+        studentsOnly: source.studentsOnly,
+        maxPickupDistance: source.pickupRules?.maxPickupDistance || 15,
+        notes: source.notes || ""
+    });
+}
+
+export async function createMultiDateTrips(owner, data) {
+    const durationMs = new Date(data.endsAt).getTime() - new Date(data.startsAt).getTime();
+    const created = [];
+
+    for (const dateObj of data.dates) {
+        const startsAt = new Date(dateObj);
+        const endsAt = new Date(startsAt.getTime() + durationMs);
+        const trip = await createTrip(owner, {
+            ...data,
+            startsAt,
+            endsAt
+        });
+        created.push(trip);
+    }
+
+    return created;
 }
 
 export async function searchTrips(user, query) {
@@ -215,8 +309,7 @@ export async function getTripDetails(viewer, tripId) {
     const members = trip.memberIds.map(m => ({
         id: m._id,
         name: m.name,
-        isVerifiedStudent: Boolean(m.isVerifiedStudent),
-        ...(isMember ? { phone: m.phone || null } : {})
+        isVerifiedStudent: Boolean(m.isVerifiedStudent)
     }));
 
     const fareSplit = splitFareByMemberIds(

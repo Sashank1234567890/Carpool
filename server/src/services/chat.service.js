@@ -3,9 +3,18 @@ import { StatusCodes } from "http-status-codes";
 import AppError from "../utils/AppError.js";
 import Trip from "../models/Trip.js";
 import Message from "../models/Message.js";
+import { detectContactLeak } from "../utils/contactGuard.js";
+
+const CHAT_LOCK_HOURS = Number(process.env.CHAT_READONLY_AFTER_HOURS || 48);
+
+function isTripChatReadOnly(trip) {
+    if (!trip.endsAt) return false;
+    const lockAt = new Date(trip.endsAt).getTime() + CHAT_LOCK_HOURS * 3600 * 1000;
+    return Date.now() > lockAt;
+}
 
 async function assertTripMember(tripId, userId) {
-    const trip = await Trip.findById(tripId).select("memberIds status").lean();
+    const trip = await Trip.findById(tripId).select("memberIds status endsAt").lean();
     if (!trip) {
         throw new AppError("Trip not found", StatusCodes.NOT_FOUND);
     }
@@ -17,7 +26,7 @@ async function assertTripMember(tripId, userId) {
 }
 
 export async function getTripMessages(tripId, userId, page = 1, limit = 50) {
-    await assertTripMember(tripId, userId);
+    const trip = await assertTripMember(tripId, userId);
 
     const skip = (page - 1) * limit;
     const [items, total] = await Promise.all([
@@ -30,11 +39,20 @@ export async function getTripMessages(tripId, userId, page = 1, limit = 50) {
         Message.countDocuments({ tripId })
     ]);
 
-    return { items, total, page, limit };
+    return { items, total, page, limit, isReadOnly: isTripChatReadOnly(trip) };
 }
 
 export async function sendTripMessage(tripId, userId, text) {
-    await assertTripMember(tripId, userId);
+    const trip = await assertTripMember(tripId, userId);
+
+    if (isTripChatReadOnly(trip)) {
+        throw new AppError(
+            `Conversation is read-only ${CHAT_LOCK_HOURS} hours after trip completion`,
+            StatusCodes.FORBIDDEN
+        );
+    }
+
+    const leak = detectContactLeak(text);
 
     const msg = await Message.create({
         tripId,
@@ -43,7 +61,12 @@ export async function sendTripMessage(tripId, userId, text) {
         messageType: "TEXT"
     });
 
-    return Message.findById(msg._id)
+    const populated = await Message.findById(msg._id)
         .populate("senderId", "name isVerifiedStudent")
         .lean();
+
+    return {
+        ...populated,
+        ...(leak.warning ? { contactWarning: leak.warning } : {})
+    };
 }

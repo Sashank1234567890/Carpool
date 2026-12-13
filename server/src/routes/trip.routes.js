@@ -5,18 +5,22 @@ import { rateLimit } from "express-rate-limit";
 import protect from "../middleware/auth.middleware.js";
 import {
     createTripSchema,
+    multiDateTripSchema,
     editTripSchema,
     searchTripsSchema,
     joinTripSchema
 } from "../validators/trip.validator.js";
 import {
     createTrip,
+    createReturnTrip,
+    createMultiDateTrips,
     searchTrips,
     getTripDetails,
     editTrip,
     cancelTrip,
     listMyTrips
 } from "../services/trip.service.js";
+import { z } from "zod";
 import { requestToJoin, leaveTrip } from "../services/request.service.js";
 
 const router = Router();
@@ -56,6 +60,41 @@ router.post("/", async (req, res, next) => {
         res.status(StatusCodes.CREATED).json({
             success: true,
             message: "Trip created",
+            data: trip
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.post("/multi-date", async (req, res, next) => {
+    try {
+        const data = multiDateTripSchema.parse(req.body);
+        const trips = await createMultiDateTrips(req.user, data);
+        res.status(StatusCodes.CREATED).json({
+            success: true,
+            message: `${trips.length} trips published`,
+            data: trips
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+const returnRideSchema = z.object({
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date()
+}).refine(d => d.startsAt > new Date() && d.endsAt > d.startsAt, {
+    message: "Return ride times must be valid and in the future"
+});
+
+router.post("/:tripId/return-ride", async (req, res, next) => {
+    try {
+        const times = returnRideSchema.parse(req.body);
+        const trip = await createReturnTrip(req.user, req.params.tripId, times);
+        res.status(StatusCodes.CREATED).json({
+            success: true,
+            message: "Return ride published",
             data: trip
         });
     } catch (error) {
