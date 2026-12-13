@@ -7,8 +7,13 @@ export function ProtectedRoute({ children, requireRole }) {
 
     if (loading) return <LoadingState label="Checking session..." />;
     if (!user) return <Navigate to="/auth" replace />;
-    if (requireRole && !user.roles?.includes(requireRole)) {
-        return <Navigate to="/" replace />;
+    if (requireRole) {
+        const hasRole = requireRole === "ADMIN"
+            ? user.roles?.some((r) => ["ADMIN", "TENANT_ADMIN", "SUPER_ADMIN"].includes(r))
+            : user.roles?.includes(requireRole);
+        if (!hasRole) {
+            return <Navigate to="/" replace />;
+        }
     }
     return children;
 }
