@@ -180,8 +180,18 @@ export function DriverPage() {
         }
     };
 
+    const profile = verification?.profile;
+    const vehicles = verification?.vehicles || [];
+    const hasDriverPhoto = Boolean(user?.profilePhoto);
+    const hasCarPhoto = vehicles.some((v) => v.photos?.length > 0);
+    const hasRequiredPhotos = hasDriverPhoto && hasCarPhoto;
+
     const publishRide = async (e) => {
         e.preventDefault();
+        if (!hasRequiredPhotos) {
+            toast.error("Driver photo and at least one car photo are required before publishing a ride.");
+            return;
+        }
         setPublishing(true);
         try {
             const pickupCoords = resolveLocationCoords(rideForm.pickupName) || [77.1925, 28.5450];
@@ -340,8 +350,6 @@ export function DriverPage() {
         return <ErrorState message={error} onRetry={load} />;
     }
 
-    const profile = verification?.profile;
-    const vehicles = verification?.vehicles || [];
     const completedEarnings = bookings
         .filter((b) => b.status === "COMPLETED")
         .reduce((acc, b) => acc + (b.estimatedFare || 0), 0);
@@ -363,6 +371,34 @@ export function DriverPage() {
                 <StatCard label="Approved Vehicles" value={vehicles.filter((v) => v.verificationStatus === "APPROVED").length} icon={CarFront} />
                 <StatCard label="Completed Earnings (est.)" value={`₹${completedEarnings}`} icon={Wallet} />
             </div>
+
+            {!hasRequiredPhotos && (
+                <Card className="border-[var(--warning)]/50 bg-[var(--warning-soft)]/30">
+                    <CardHeader>
+                        <CardTitle>Required: Driver Photo &amp; Car Photo</CardTitle>
+                        <CardDescription>
+                            Both your driver profile photo and a clear car photo (showing the number plate) are required before you can publish A → B rides or get approved.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 sm:grid-cols-2">
+                        {!hasDriverPhoto && (
+                            <ImageUploader
+                                endpoint="/api/media/profile-photo"
+                                label="1. Upload Driver Profile Photo (Required)"
+                                enableCrop
+                                onUploaded={() => { refreshUser(); load(); }}
+                            />
+                        )}
+                        {!hasCarPhoto && vehicles[0] && (
+                            <ImageUploader
+                                endpoint={`/api/media/cab-photo/${vehicles[0]._id}`}
+                                label={`2. Upload Car Photo for ${vehicles[0].vehicleModel} (Required)`}
+                                onUploaded={load}
+                            />
+                        )}
+                    </CardContent>
+                </Card>
+            )}
 
             <Tabs defaultValue="publish">
                 <TabsList>
