@@ -10,7 +10,8 @@ import {
   getDriverVerification,
   updateCabSettings,
   listOnlineCabs,
-  listNearbyCabs
+  listNearbyCabs,
+  getCabDetails
 } from "../services/driver.service.js";
 
 export async function applyAsDriver(req, res, next) {
@@ -81,11 +82,23 @@ export async function updateMyCab(req, res, next) {
 
 export async function getOnlineCabs(req, res, next) {
   try {
-    const cabs = await listOnlineCabs();
+    const cabs = await listOnlineCabs({
+      vehicleType: req.query.vehicleType,
+      area: req.query.area
+    });
     res.json({
       success: true,
       data: cabs
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getCabById(req, res, next) {
+  try {
+    const data = await getCabDetails(req.params.cabId);
+    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

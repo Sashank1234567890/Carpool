@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Car, Clock, Share2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Car, Clock, Share2, ShieldCheck, Star } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { formatIST } from "../utils/time.js";
@@ -57,6 +57,29 @@ export function MyTripsPage() {
             });
             setMsg(studentsOnly ? "Booking shared with verified college students!" : "Booking shared as a public trip!");
             await load();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const rateDriver = async (booking) => {
+        const ratingStr = window.prompt("Rate your driver from 1 to 5 stars:", "5");
+        const rating = Number(ratingStr);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) return;
+        const comment = window.prompt("Optional review comment:", "Smooth and punctual ride!") || "";
+        setError("");
+        setMsg("");
+        try {
+            await apiFetch("/api/ratings", {
+                method: "POST",
+                body: JSON.stringify({
+                    bookingId: booking._id,
+                    reviewedUserId: booking.driverId,
+                    rating,
+                    comment
+                })
+            });
+            setMsg("Thank you! Your driver rating has been saved.");
         } catch (err) {
             setError(err.message);
         }
@@ -140,6 +163,16 @@ export function MyTripsPage() {
                                             className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
                                         >
                                             Cancel Booking
+                                        </button>
+                                    )}
+                                    {b.status === "COMPLETED" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => rateDriver(b)}
+                                            className="inline-flex items-center gap-1 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100"
+                                        >
+                                            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                                            Rate Driver
                                         </button>
                                     )}
                                 </div>

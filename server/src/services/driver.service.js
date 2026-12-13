@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import DriverProfile from "../models/DriverProfile.js";
 import Cab from "../models/Cab.js";
 import User from "../models/User.js";
+import Review from "../models/Review.js";
 
 export async function submitDriverApplication(userId, data) {
   const user = await User.findOne({
@@ -148,13 +149,23 @@ export async function updateCabSettings(userId, cabId, data) {
   return Cab.findByIdAndUpdate(cabId, update, { returnDocument: "after", runValidators: true });
 }
 
-export async function listOnlineCabs() {
-  const cabs = await Cab.find({
+export async function listOnlineCabs(filters = {}) {
+  const query = {
     isOnline: true,
     verificationStatus: "APPROVED",
     status: "ACTIVE"
-  })
-    .select("vehicleModel vehicleType totalSeats luggageCapacity fare isOnline location lastLocationAt")
+  };
+
+  if (filters.vehicleType && ["HATCHBACK", "SEDAN", "SUV", "OTHER"].includes(filters.vehicleType)) {
+    query.vehicleType = filters.vehicleType;
+  }
+  if (filters.area) {
+    query.areaName = { $regex: filters.area.trim(), $options: "i" };
+  }
+
+  const cabs = await Cab.find(query)
+    .populate("driverId", "name ratingAverage ratingCount")
+    .select("vehicleModel vehicleType totalSeats luggageCapacity fare areaName isOnline location lastLocationAt driverId")
     .lean();
 
   return cabs.map((cab) => ({
@@ -164,10 +175,64 @@ export async function listOnlineCabs() {
     totalSeats: cab.totalSeats,
     luggageCapacity: cab.luggageCapacity,
     fare: cab.fare,
+    areaName: cab.areaName || "Delhi NCR",
+    driver: {
+      name: cab.driverId?.name || "Verified Driver",
+      ratingAverage: cab.driverId?.ratingAverage || 0,
+      ratingCount: cab.driverId?.ratingCount || 0
+    },
     approximateLocation: cab.location?.coordinates?.length === 2
       ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
       : null
   }));
+}
+
+export async function getCabDetails(cabId) {
+  const cab = await Cab.findOne({
+    _id: cabId,
+    verificationStatus: "APPROVED",
+    status: "ACTIVE"
+  })
+    .populate("driverId", "name ratingAverage ratingCount createdAt")
+    .select("vehicleModel vehicleType vehicleNumber totalSeats luggageCapacity fare areaName isOnline location driverId")
+    .lean();
+
+  if (!cab) {
+    throw new AppError("Cab not found", StatusCodes.NOT_FOUND);
+  }
+
+  const reviews = cab.driverId?._id
+    ? await Review.find({ reviewedUserId: cab.driverId._id })
+        .populate("reviewerId", "name isVerifiedStudent")
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean()
+    : [];
+
+  return {
+    cab: {
+      id: cab._id,
+      vehicleModel: cab.vehicleModel,
+      vehicleType: cab.vehicleType,
+      vehicleNumber: cab.vehicleNumber,
+      totalSeats: cab.totalSeats,
+      luggageCapacity: cab.luggageCapacity,
+      fare: cab.fare,
+      areaName: cab.areaName || "Delhi NCR",
+      isOnline: cab.isOnline,
+      approximateLocation: cab.location?.coordinates?.length === 2
+        ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
+        : null
+    },
+    driver: {
+      id: cab.driverId?._id,
+      name: cab.driverId?.name || "Verified Driver",
+      ratingAverage: cab.driverId?.ratingAverage || 0,
+      ratingCount: cab.driverId?.ratingCount || 0,
+      memberSince: cab.driverId?.createdAt
+    },
+    reviews
+  };
 }
 
 export async function listNearbyCabs(lng, lat, maxDistanceMeters = 5000) {

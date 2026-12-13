@@ -81,6 +81,11 @@ const cabSchema = new mongoose.Schema({
         min: 0,
         validate: Number.isInteger
     },
+    areaName: {
+        type: String,
+        trim: true,
+        default: "Delhi NCR"
+    },
     isOnline: {
         type: Boolean,
         default: false

@@ -4,12 +4,12 @@ const reviewSchema = new mongoose.Schema({
     tripId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Trip",
-        required: true
+        default: null
     },
     bookingId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Booking",
-        required: true
+        default: null
     },
     reviewerId: {
         type: mongoose.Schema.Types.ObjectId,
@@ -29,13 +29,14 @@ const reviewSchema = new mongoose.Schema({
     },
     comment: {
         type: String,
+        trim: true,
         maxlength: 1000,
         default: ""
     }
 }, { timestamps: true });
 
 reviewSchema.index(
-    { bookingId: 1, reviewerId: 1 },
+    { reviewerId: 1, reviewedUserId: 1, tripId: 1, bookingId: 1 },
     { unique: true }
 );
 

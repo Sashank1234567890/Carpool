@@ -7,11 +7,12 @@ import DriverProfile from "../models/DriverProfile.js";
 import Cab from "../models/Cab.js";
 import Booking from "../models/Booking.js";
 import Trip from "../models/Trip.js";
+import Review from "../models/Review.js";
 import StudentVerification from "../models/StudentVerification.js";
 
 const DEMO_PASSWORD = "CabPool@123";
 
-async function upsertUser({ name, email, phone, age, gender, roles, isVerifiedStudent = false, studentDomain = null, password }) {
+async function upsertUser({ name, email, phone, age, gender, roles, isVerifiedStudent = false, studentDomain = null, ratingAverage = 0, ratingCount = 0, password }) {
     const passwordHash = await bcrypt.hash(password || DEMO_PASSWORD, 12);
     return User.findOneAndUpdate(
         { email },
@@ -26,6 +27,8 @@ async function upsertUser({ name, email, phone, age, gender, roles, isVerifiedSt
                 isEmailVerified: true,
                 isVerifiedStudent,
                 studentDomain,
+                ratingAverage,
+                ratingCount,
                 passwordHash,
                 suspendedAt: null,
                 isDeleted: false
@@ -128,14 +131,16 @@ async function seedDemo() {
         { upsert: true }
     );
 
-    // 4. Approved Drivers + Online Cabs
+    // 4. Approved Drivers + Multiple Online Cabs across Delhi NCR
     const driverRaj = await upsertUser({
         name: "Rajesh Kumar",
         email: "driver.raj@gmail.com",
         phone: "9855555555",
         age: 34,
         gender: "MALE",
-        roles: ["DRIVER"]
+        roles: ["DRIVER"],
+        ratingAverage: 4.9,
+        ratingCount: 18
     });
 
     await DriverProfile.findOneAndUpdate(
@@ -161,6 +166,7 @@ async function seedDemo() {
                 totalSeats: 4,
                 luggageCapacity: 3,
                 fare: 600,
+                areaName: "IIT Delhi / Hauz Khas",
                 rcDocumentKey: "docs/rc-dzire.jpg",
                 verificationStatus: "APPROVED",
                 status: "ACTIVE",
@@ -178,7 +184,9 @@ async function seedDemo() {
         phone: "9866666666",
         age: 36,
         gender: "MALE",
-        roles: ["DRIVER"]
+        roles: ["DRIVER"],
+        ratingAverage: 4.8,
+        ratingCount: 24
     });
 
     await DriverProfile.findOneAndUpdate(
@@ -204,6 +212,7 @@ async function seedDemo() {
                 totalSeats: 6,
                 luggageCapacity: 5,
                 fare: 1200,
+                areaName: "DTU / Rohini Sector 17",
                 rcDocumentKey: "docs/rc-innova.jpg",
                 verificationStatus: "APPROVED",
                 status: "ACTIVE",
@@ -214,6 +223,101 @@ async function seedDemo() {
         },
         { upsert: true, returnDocument: "after" }
     );
+
+    const driverSuresh = await upsertUser({
+        name: "Suresh Yadav",
+        email: "driver.suresh@gmail.com",
+        phone: "9877777777",
+        age: 29,
+        gender: "MALE",
+        roles: ["DRIVER"],
+        ratingAverage: 4.7,
+        ratingCount: 11
+    });
+
+    await DriverProfile.findOneAndUpdate(
+        { userId: driverSuresh._id },
+        {
+            $set: {
+                licenseNumber: "DL05202300333",
+                licenseDocumentKey: "docs/dl-suresh.jpg",
+                licenseExpiryDate: new Date(Date.now() + 86400_000 * 365 * 4),
+                verificationStatus: "APPROVED"
+            }
+        },
+        { upsert: true }
+    );
+
+    const extraCabs = [
+        {
+            vehicleNumber: "DL02CP1010",
+            driverId: driverSuresh._id,
+            vehicleModel: "Maruti WagonR",
+            vehicleType: "HATCHBACK",
+            totalSeats: 4,
+            luggageCapacity: 2,
+            fare: 420,
+            areaName: "Connaught Place",
+            coords: [77.2167, 28.6315]
+        },
+        {
+            vehicleNumber: "DL01IG2020",
+            driverId: driverRaj._id,
+            vehicleModel: "Honda City",
+            vehicleType: "SEDAN",
+            totalSeats: 4,
+            luggageCapacity: 3,
+            fare: 750,
+            areaName: "IGI Airport T3",
+            coords: [77.0880, 28.5562]
+        },
+        {
+            vehicleNumber: "UP16ND3030",
+            driverId: driverAmit._id,
+            vehicleModel: "Mahindra XUV700",
+            vehicleType: "SUV",
+            totalSeats: 6,
+            luggageCapacity: 5,
+            fare: 1100,
+            areaName: "Noida Sector 62",
+            coords: [77.3649, 28.6279]
+        },
+        {
+            vehicleNumber: "HR26GG4040",
+            driverId: driverSuresh._id,
+            vehicleModel: "Tata Tiago EV",
+            vehicleType: "HATCHBACK",
+            totalSeats: 4,
+            luggageCapacity: 2,
+            fare: 480,
+            areaName: "Gurgaon CyberHub",
+            coords: [77.0888, 28.4950]
+        }
+    ];
+
+    for (const c of extraCabs) {
+        await Cab.findOneAndUpdate(
+            { vehicleNumber: c.vehicleNumber },
+            {
+                $set: {
+                    driverId: c.driverId,
+                    vehicleModel: c.vehicleModel,
+                    vehicleType: c.vehicleType,
+                    totalSeats: c.totalSeats,
+                    luggageCapacity: c.luggageCapacity,
+                    fare: c.fare,
+                    areaName: c.areaName,
+                    rcDocumentKey: `docs/rc-${c.vehicleNumber}.jpg`,
+                    verificationStatus: "APPROVED",
+                    status: "ACTIVE",
+                    isOnline: true,
+                    location: { type: "Point", coordinates: c.coords },
+                    lastLocationAt: new Date()
+                }
+            },
+            { upsert: true }
+        );
+    }
 
     // Pending vehicle for Admin queue
     await Cab.findOneAndUpdate(

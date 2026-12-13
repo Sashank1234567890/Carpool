@@ -8,7 +8,8 @@ import {
   myVerification,
   updateMyCab,
   getOnlineCabs,
-  getNearbyCabs
+  getNearbyCabs,
+  getCabById
 } from "../controllers/driver.controller.js";
 
 const router = Router();
@@ -17,6 +18,7 @@ router.use(protect);
 
 router.get("/cabs/online", getOnlineCabs);
 router.get("/cabs/nearby", getNearbyCabs);
+router.get("/cabs/:cabId", getCabById);
 router.post("/apply", applyAsDriver);
 router.post("/vehicles", addVehicle);
 router.patch("/vehicles/:cabId", updateMyCab);

@@ -11,6 +11,7 @@ import { DriverPage } from "./pages/DriverPage.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { AdminPage } from "./pages/AdminPage.jsx";
 import { NotificationsPage } from "./pages/NotificationsPage.jsx";
+import { CabDetailsPage } from "./pages/CabDetailsPage.jsx";
 
 export default function App() {
     return (
@@ -23,6 +24,7 @@ export default function App() {
                             <Route path="/auth" element={<AuthPage />} />
                             <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
                             <Route path="/search" element={<ProtectedRoute><SearchResultsPage /></ProtectedRoute>} />
+                            <Route path="/cabs/:cabId" element={<ProtectedRoute><CabDetailsPage /></ProtectedRoute>} />
                             <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailsPage /></ProtectedRoute>} />
                             <Route path="/my-trips" element={<ProtectedRoute><MyTripsPage /></ProtectedRoute>} />
                             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
