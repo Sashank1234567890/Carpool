@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MessageSquare, Send } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useSocket } from "../hooks/useSocket.js";
 import { formatIST } from "../utils/time.js";
@@ -43,17 +44,20 @@ export function ChatPanel({ tripId }) {
     };
 
     return (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">Trip Chat</h2>
-            {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-            <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl bg-slate-50 p-3">
+        <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <MessageSquare className="h-4 w-4 text-indigo-600" />
+                Trip Chat
+            </h2>
+            {error && <p role="alert" className="text-xs font-medium text-red-600">{error}</p>}
+            <div className="max-h-64 space-y-2 overflow-y-auto rounded-2xl bg-slate-50 p-3">
                 {messages.length === 0 ? (
-                    <p className="text-xs text-slate-500">No messages yet. Say hello to your co-travellers!</p>
+                    <p className="text-xs text-slate-500">No messages yet. Coordinate pickup with your co-travellers!</p>
                 ) : (
                     messages.map((m) => (
-                        <div key={m._id} className="rounded-lg bg-white p-2 text-xs shadow-xs">
+                        <div key={m._id} className="rounded-xl border border-slate-100 bg-white p-2.5 text-xs shadow-2xs">
                             <div className="flex items-center justify-between text-[11px] text-slate-500">
-                                <span className="font-semibold text-slate-800">{m.senderId?.name || "Member"}</span>
+                                <span className="font-bold text-slate-800">{m.senderId?.name || "Member"}</span>
                                 <span>{formatIST(m.createdAt)}</span>
                             </div>
                             <p className="mt-1 text-slate-800">{m.message}</p>
@@ -67,9 +71,13 @@ export function ChatPanel({ tripId }) {
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     placeholder="Type a message..."
-                    className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
-                <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                    <Send className="h-3.5 w-3.5" />
                     Send
                 </button>
             </form>
