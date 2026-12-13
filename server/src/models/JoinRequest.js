@@ -16,6 +16,18 @@ const joinRequestSchema = new mongoose.Schema({
         default: 0,
         min: 0
     },
+    customPickup: {
+        type: String,
+        trim: true,
+        maxlength: 150,
+        default: ""
+    },
+    message: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+        default: ""
+    },
     status: {
         type: String,
         enum: ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED"],

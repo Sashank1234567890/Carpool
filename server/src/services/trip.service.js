@@ -89,6 +89,7 @@ export async function createTrip(owner, data) {
                 estimatedFare: data.estimatedFare,
                 sameGenderOnly: data.sameGenderOnly,
                 studentsOnly: data.studentsOnly,
+                pickupRules: { maxPickupDistance: data.maxPickupDistance || 15 },
                 visibility: data.studentsOnly ? "COLLEGE_ONLY" : "PUBLIC",
                 notes: data.notes,
                 status: "OPEN"

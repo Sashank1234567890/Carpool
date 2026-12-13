@@ -12,7 +12,7 @@ import { evictUserFromTripRooms } from "../sockets/index.js";
 
 const CONCRETE_GENDERS = new Set(["MALE", "FEMALE", "OTHER"]);
 
-export async function requestToJoin(user, tripId, bags = 0) {
+export async function requestToJoin(user, tripId, bags = 0, { customPickup = "", message = "" } = {}) {
     const trip = await Trip.findById(tripId).populate("ownerId", "gender");
     if (!trip || trip.status !== "OPEN") {
         throw new AppError("Trip is not open for joining", StatusCodes.BAD_REQUEST);
@@ -63,15 +63,18 @@ export async function requestToJoin(user, tripId, bags = 0) {
 
     const joinRequest = await JoinRequest.findOneAndUpdate(
         { tripId: trip._id, userId: user._id },
-        { $set: { bags, status: "PENDING" } },
+        { $set: { bags, customPickup, message, status: "PENDING" } },
         { upsert: true, returnDocument: "after", runValidators: true }
     );
+
+    const pickupNote = customPickup ? ` (pickup: ${customPickup})` : "";
+    const msgNote = message ? ` — "${message}"` : "";
 
     await Notification.create({
         userId: trip.ownerId._id,
         type: "TRIP",
-        title: "New Join Request",
-        message: `${user.name} requested to join your trip to ${trip.destination.name}.`,
+        title: "New Ride Request",
+        message: `${user.name} requested to join your ride to ${trip.destination.name}${pickupNote}${msgNote}.`,
         referenceId: trip._id
     });
 

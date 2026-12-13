@@ -203,13 +203,20 @@ export function TripDetailsPage() {
                 </div>
             </section>
 
-            {isMember && trip.bookingId && liveCoords && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2">
-                    <h2 className="text-sm font-bold text-slate-900">Live Cab Location</h2>
+            {trip.pickup?.location?.coordinates && trip.destination?.location?.coordinates && (
+                <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm space-y-2">
+                    <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        {isMember && trip.bookingId && liveCoords ? "Live Cab Location & Route" : "Route Overview"}
+                    </h2>
                     <CabMap
-                        center={liveCoords}
-                        markers={[{ coordinates: liveCoords, label: "Your Cab (Live)", exact: true }]}
-                        height="200px"
+                        center={liveCoords || trip.pickup.location.coordinates}
+                        route={[trip.pickup.location.coordinates, trip.destination.location.coordinates]}
+                        markers={[
+                            { coordinates: trip.pickup.location.coordinates, label: `Start: ${trip.pickup.name}`, exact: false },
+                            { coordinates: trip.destination.location.coordinates, label: `End: ${trip.destination.name}`, exact: false },
+                            ...(isMember && liveCoords ? [{ coordinates: liveCoords, label: "Cab (Live)", exact: true }] : [])
+                        ]}
+                        height="220px"
                     />
                 </section>
             )}
@@ -287,6 +294,12 @@ export function TripDetailsPage() {
                                 <div>
                                     <p className="font-medium text-slate-800">{req.userId?.name || "Rider"}</p>
                                     <p className="text-xs text-slate-500">{req.bags} bags • {req.status}</p>
+                                    {req.customPickup && (
+                                        <p className="text-xs font-medium text-indigo-700">Pickup: {req.customPickup}</p>
+                                    )}
+                                    {req.message && (
+                                        <p className="text-xs italic text-slate-600">“{req.message}”</p>
+                                    )}
                                 </div>
                                 {req.status === "PENDING" && (
                                     <div className="flex gap-2">

@@ -19,6 +19,7 @@ export const createTripSchema = z.object({
     estimatedFare: z.number().int().min(0).max(50000),
     sameGenderOnly: z.boolean().default(false),
     studentsOnly: z.boolean().default(false),
+    maxPickupDistance: z.number().min(1).max(30).default(15),
     notes: z.string().trim().max(500).default("")
 }).refine(
     data => data.startsAt > new Date(),
@@ -59,5 +60,7 @@ export const searchTripsSchema = z.object({
 );
 
 export const joinTripSchema = z.object({
-    bags: z.number().int().min(0).max(10).default(0)
+    bags: z.number().int().min(0).max(10).default(0),
+    customPickup: z.string().trim().max(150).optional().default(""),
+    message: z.string().trim().max(500).optional().default("")
 });
