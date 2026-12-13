@@ -60,6 +60,29 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    isVerifiedStudent: {
+        type: Boolean,
+        default: false
+    },
+    studentDomain: {
+        type: String,
+        default: null
+    },
+    acceptedTripWindows: [{
+        tripId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Trip",
+            required: true
+        },
+        startsAt: {
+            type: Date,
+            required: true
+        },
+        endsAt: {
+            type: Date,
+            required: true
+        }
+    }],
     isPhoneVerified: {
         type: Boolean,
         default: false

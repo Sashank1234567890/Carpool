@@ -93,3 +93,79 @@ export async function canPublishTrips(userId) {
 
   return Boolean(vehicle);
 }
+
+/**
+ * Fuzz coordinates to ~400m precision for browsing riders so exact
+ * driver location is never exposed before an accepted booking/trip.
+ */
+export function fuzzCoordinates([lng, lat]) {
+  const step = 0.004;
+  return [
+    Math.round(lng / step) * step,
+    Math.round(lat / step) * step
+  ];
+}
+
+export async function updateCabSettings(userId, cabId, data) {
+  const profile = await DriverProfile.findOne({
+    userId,
+    verificationStatus: "APPROVED"
+  });
+
+  if (!profile) {
+    throw new AppError("Approved driver profile required", StatusCodes.FORBIDDEN);
+  }
+
+  const cab = await Cab.findOne({ _id: cabId, driverId: userId });
+  if (!cab) {
+    throw new AppError("Cab not found", StatusCodes.NOT_FOUND);
+  }
+
+  if (data.isOnline === true && (cab.verificationStatus !== "APPROVED" || cab.status !== "ACTIVE")) {
+    throw new AppError("Cab must be approved and active before going online", StatusCodes.FORBIDDEN);
+  }
+
+  const update = { $set: {} };
+  if (typeof data.fare === "number") {
+    update.$set.fare = data.fare;
+  }
+
+  if (data.isOnline === false) {
+    update.$set.isOnline = false;
+    update.$set.lastLocationAt = null;
+    update.$unset = { location: "" };
+  } else if (data.isOnline === true) {
+    update.$set.isOnline = true;
+    if (typeof data.lng === "number" && typeof data.lat === "number") {
+      update.$set.location = { type: "Point", coordinates: [data.lng, data.lat] };
+      update.$set.lastLocationAt = new Date();
+    }
+  } else if (typeof data.lng === "number" && typeof data.lat === "number" && cab.isOnline) {
+    update.$set.location = { type: "Point", coordinates: [data.lng, data.lat] };
+    update.$set.lastLocationAt = new Date();
+  }
+
+  return Cab.findByIdAndUpdate(cabId, update, { returnDocument: "after", runValidators: true });
+}
+
+export async function listOnlineCabs() {
+  const cabs = await Cab.find({
+    isOnline: true,
+    verificationStatus: "APPROVED",
+    status: "ACTIVE"
+  })
+    .select("vehicleModel vehicleType totalSeats luggageCapacity fare isOnline location lastLocationAt")
+    .lean();
+
+  return cabs.map((cab) => ({
+    id: cab._id,
+    vehicleModel: cab.vehicleModel,
+    vehicleType: cab.vehicleType,
+    totalSeats: cab.totalSeats,
+    luggageCapacity: cab.luggageCapacity,
+    fare: cab.fare,
+    approximateLocation: cab.location?.coordinates?.length === 2
+      ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
+      : null
+  }));
+}

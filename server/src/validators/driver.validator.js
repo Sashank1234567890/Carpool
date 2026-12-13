@@ -19,10 +19,21 @@ export const vehicleApplicationSchema = z.object({
   vehicleType: z.enum(["HATCHBACK", "SEDAN", "SUV", "OTHER"]),
   totalSeats: z.number().int().min(2).max(12),
   luggageCapacity: z.number().min(0).max(20).default(0),
+  fare: z.number().int().min(0).max(50000).default(0),
   rcDocumentKey: documentKey,
   insuranceDocumentKey: documentKey.nullable().optional(),
   pucDocumentKey: documentKey.nullable().optional()
 });
+
+export const cabUpdateSchema = z.object({
+  fare: z.number().int().min(0).max(50000).optional(),
+  isOnline: z.boolean().optional(),
+  lng: z.number().min(-180).max(180).optional(),
+  lat: z.number().min(-90).max(90).optional()
+}).refine(
+  data => (data.lng === undefined) === (data.lat === undefined),
+  { message: "Both lng and lat must be provided together" }
+);
 
 export const reviewDecisionSchema = z.object({
   decision: z.enum([

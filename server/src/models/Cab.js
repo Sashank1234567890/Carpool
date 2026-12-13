@@ -74,9 +74,35 @@ const cabSchema = new mongoose.Schema({
         type: String,
         enum: ["ACTIVE", "INACTIVE"],
         default: "ACTIVE"
+    },
+    fare: {
+        type: Number,
+        default: 0,
+        min: 0,
+        validate: Number.isInteger
+    },
+    isOnline: {
+        type: Boolean,
+        default: false
+    },
+    location: {
+        type: {
+            type: String,
+            enum: ["Point"]
+        },
+        coordinates: {
+            type: [Number],
+            default: undefined
+        }
+    },
+    lastLocationAt: {
+        type: Date,
+        default: null
     }
 }, { timestamps: true });
 
 cabSchema.index({ driverId: 1 });
+cabSchema.index({ location: "2dsphere" }, { sparse: true });
+cabSchema.index({ isOnline: 1, verificationStatus: 1, status: 1 });
 
 export default mongoose.model("Cab", cabSchema);

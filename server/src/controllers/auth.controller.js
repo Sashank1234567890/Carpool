@@ -4,7 +4,10 @@ import { randomInt } from "crypto";
 
 import User from "../models/User.js";
 import Otp from "../models/Otp.js";
+import Trip from "../models/Trip.js";
+import Booking from "../models/Booking.js";
 import sendEmail from "../services/email.service.js";
+import { issueCsrfToken } from "../middleware/csrf.middleware.js";
 
 const OTP_PURPOSE = "EMAIL_VERIFICATION";
 
@@ -77,6 +80,19 @@ const setAuthCookie = (res, token) => {
     );
 };
 
+const getStudentBadgeInfo = (email) => {
+    const domain = (process.env.COLLEGE_EMAIL_DOMAIN || "").trim().toLowerCase();
+    if (!domain) {
+        return { isVerifiedStudent: false, studentDomain: null };
+    }
+    const emailDomain = email.split("@")[1]?.toLowerCase() || "";
+    const matches = emailDomain === domain;
+    return {
+        isVerifiedStudent: matches,
+        studentDomain: matches ? domain : null
+    };
+};
+
 const publicUser = user => ({
     id: user._id,
     name: user.name,
@@ -85,6 +101,8 @@ const publicUser = user => ({
     gender: user.gender,
     roles: user.roles,
     isEmailVerified: user.isEmailVerified,
+    isVerifiedStudent: Boolean(user.isVerifiedStudent),
+    studentDomain: user.studentDomain || null,
     privacy: user.privacy
 });
 
@@ -92,7 +110,7 @@ export const register = async (req, res) => {
     let user;
 
     try {
-        const { name, email, password, age, gender } = req.body;
+        const { name, email, password, age, gender, role } = req.body;
 
         const existingUser = await User.findOne({ email });
 
@@ -104,6 +122,8 @@ export const register = async (req, res) => {
         }
 
         const passwordHash = await bcrypt.hash(password, 12);
+        const selectedRole = role === "DRIVER" ? "DRIVER" : "RIDER";
+        const { isVerifiedStudent, studentDomain } = getStudentBadgeInfo(email);
 
         user = await User.create({
             name,
@@ -111,7 +131,9 @@ export const register = async (req, res) => {
             passwordHash,
             age,
             gender,
-            roles: ["RIDER"]
+            roles: [selectedRole],
+            isVerifiedStudent,
+            studentDomain
         });
 
         await createAndSendOtp(email);
@@ -297,10 +319,12 @@ export const login = async (req, res) => {
         }
 
         setAuthCookie(res, createToken(user));
+        const csrfToken = issueCsrfToken(res);
 
         return res.status(200).json({
             success: true,
             message: "Login successful.",
+            csrfToken,
             user: publicUser(user)
         });
     } catch (error) {
@@ -323,10 +347,24 @@ export const logout = async (req, res) => {
             path: "/"
         }
     );
+    res.clearCookie("cabpool_csrf", {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/"
+    });
 
     return res.status(200).json({
         success: true,
         message: "Logged out successfully."
+    });
+};
+
+export const getCsrfToken = async (req, res) => {
+    const csrfToken = issueCsrfToken(res);
+    return res.status(200).json({
+        success: true,
+        csrfToken
     });
 };
 
@@ -335,4 +373,60 @@ export const getMe = async (req, res) => {
         success: true,
         user: publicUser(req.user)
     });
+};
+
+export const deleteMe = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const now = new Date();
+
+        await Trip.updateMany(
+            { ownerId: userId, startsAt: { $gt: now }, status: { $in: ["OPEN", "FULL"] } },
+            { $set: { status: "CANCELLED" } }
+        );
+
+        await Booking.updateMany(
+            { riderId: userId, startsAt: { $gt: now }, status: { $in: ["REQUESTED", "ACCEPTED", "ARRIVING"] } },
+            { $set: { status: "CANCELLED", cancellationReason: "Account deleted by user" } }
+        );
+
+        await User.findByIdAndUpdate(userId, {
+            $set: {
+                name: "Deleted User",
+                email: `deleted_${userId.toString()}@deleted.local`,
+                phone: null,
+                profilePhoto: null,
+                gender: "PREFER_NOT_TO_SAY",
+                age: null,
+                isVerifiedStudent: false,
+                studentDomain: null,
+                acceptedTripWindows: [],
+                isDeleted: true
+            }
+        });
+
+        res.clearCookie(process.env.COOKIE_NAME || "cabpool_token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        });
+        res.clearCookie("cabpool_csrf", {
+            httpOnly: false,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Account deleted and personal details removed."
+        });
+    } catch (error) {
+        console.error("Account deletion failed:", error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Could not delete account."
+        });
+    }
 };

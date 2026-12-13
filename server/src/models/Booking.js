@@ -2,25 +2,25 @@ import mongoose from "mongoose";
 import geoPointSchema from "./GeoPoint.js";
 
 const bookingSchema = new mongoose.Schema({
-    tripId: {
+    cabId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Trip",
+        ref: "Cab",
         required: true
     },
-    passengerId: {
+    driverId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
         required: true
     },
-    seatsBooked: {
-        type: Number,
-        required: true,
-        min: 1
+    riderId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
     },
-    luggageBooked: {
-        type: Number,
-        default: 0,
-        min: 0
+    tripId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Trip",
+        default: null
     },
     pickup: {
         type: geoPointSchema,
@@ -30,10 +30,37 @@ const bookingSchema = new mongoose.Schema({
         type: geoPointSchema,
         required: true
     },
+    startsAt: {
+        type: Date,
+        required: true
+    },
+    endsAt: {
+        type: Date,
+        required: true
+    },
+    isShareable: {
+        type: Boolean,
+        default: false
+    },
+    studentsOnly: {
+        type: Boolean,
+        default: false
+    },
+    seatsRequested: {
+        type: Number,
+        default: 1,
+        min: 1
+    },
+    luggageRequested: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
     estimatedFare: {
         type: Number,
         required: true,
-        min: 0
+        min: 0,
+        validate: Number.isInteger
     },
     status: {
         type: String,
@@ -48,18 +75,14 @@ const bookingSchema = new mongoose.Schema({
         ],
         default: "REQUESTED"
     },
-    shareableWithCollege: {
-        type: Boolean,
-        default: false
-    },
     cancellationReason: {
         type: String,
         default: null
     }
 }, { timestamps: true });
 
-bookingSchema.index({ tripId: 1, passengerId: 1 }, { unique: true });
-bookingSchema.index({ passengerId: 1, status: 1 });
-bookingSchema.index({ tripId: 1, status: 1 });
+bookingSchema.index({ driverId: 1, status: 1, startsAt: 1, endsAt: 1 });
+bookingSchema.index({ riderId: 1, status: 1 });
+bookingSchema.index({ cabId: 1, status: 1 });
 
 export default mongoose.model("Booking", bookingSchema);

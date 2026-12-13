@@ -1,0 +1,29 @@
+import mongoose from "mongoose";
+
+const joinRequestSchema = new mongoose.Schema({
+    tripId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Trip",
+        required: true
+    },
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    },
+    bags: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    status: {
+        type: String,
+        enum: ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED"],
+        default: "PENDING"
+    }
+}, { timestamps: true });
+
+joinRequestSchema.index({ tripId: 1, userId: 1 }, { unique: true });
+joinRequestSchema.index({ userId: 1, status: 1 });
+
+export default mongoose.model("JoinRequest", joinRequestSchema);

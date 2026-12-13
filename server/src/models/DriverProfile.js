@@ -44,7 +44,22 @@ const driverProfileSchema = new mongoose.Schema({
     reviewedAt: {
         type: Date,
         default: null
-    }
+    },
+    activeBookingWindows: [{
+        bookingId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Booking",
+            required: true
+        },
+        startsAt: {
+            type: Date,
+            required: true
+        },
+        endsAt: {
+            type: Date,
+            required: true
+        }
+    }]
 }, { timestamps: true });
 
 driverProfileSchema.index({ licenseNumber: 1 }, { unique: true });

@@ -8,7 +8,9 @@ import {
     resendOtp,
     login,
     logout,
-    getMe
+    getCsrfToken,
+    getMe,
+    deleteMe
 } from "../controllers/auth.controller.js";
 
 import protect from "../middleware/auth.middleware.js";
@@ -24,7 +26,7 @@ const router = express.Router();
 
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 10,
+    limit: process.env.NODE_ENV === "test" ? 1000 : 10,
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -51,11 +53,13 @@ const validate = schema => (req, res, next) => {
     next();
 };
 
+router.get("/csrf-token", getCsrfToken);
 router.post("/register", authLimiter, validate(registerSchema), register);
 router.post("/verify-email", authLimiter, validate(verifyEmailSchema), verifyEmail);
 router.post("/resend-otp", authLimiter, validate(resendOtpSchema), resendOtp);
 router.post("/login", authLimiter, validate(loginSchema), login);
 router.post("/logout", logout);
 router.get("/me", protect, getMe);
+router.delete("/me", protect, deleteMe);
 
 export default router;

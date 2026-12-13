@@ -1,0 +1,55 @@
+import { z } from "zod";
+
+const pointSchema = z.object({
+    name: z.string().trim().min(2).max(150),
+    address: z.string().trim().max(250).optional(),
+    coordinates: z.tuple([
+        z.number().min(-180).max(180),
+        z.number().min(-90).max(90)
+    ])
+});
+
+export const createTripSchema = z.object({
+    pickup: pointSchema,
+    destination: pointSchema,
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date(),
+    totalSeats: z.number().int().min(2).max(12),
+    luggageCapacity: z.number().int().min(0).max(20).default(0),
+    estimatedFare: z.number().int().min(0).max(50000),
+    sameGenderOnly: z.boolean().default(false),
+    studentsOnly: z.boolean().default(false),
+    notes: z.string().trim().max(500).default("")
+}).refine(
+    data => data.startsAt > new Date(),
+    { message: "Trip start time must be in the future", path: ["startsAt"] }
+).refine(
+    data => data.endsAt > data.startsAt,
+    { message: "End time must be after start time", path: ["endsAt"] }
+);
+
+export const editTripSchema = z.object({
+    estimatedFare: z.number().int().min(0).max(50000).optional(),
+    notes: z.string().trim().max(500).optional(),
+    sameGenderOnly: z.boolean().optional(),
+    studentsOnly: z.boolean().optional()
+});
+
+export const searchTripsSchema = z.object({
+    destination: z.string().trim().min(1).max(150),
+    pickup: z.string().trim().max(150).optional().default(""),
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date(),
+    seatsNeeded: z.coerce.number().int().min(1).max(6).default(1),
+    bagsNeeded: z.coerce.number().int().min(0).max(10).default(0),
+    studentsOnly: z.coerce.boolean().optional().default(false),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20)
+}).refine(
+    data => data.endsAt > data.startsAt,
+    { message: "Search end time must be after start time", path: ["endsAt"] }
+);
+
+export const joinTripSchema = z.object({
+    bags: z.number().int().min(0).max(10).default(0)
+});

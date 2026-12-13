@@ -2,16 +2,30 @@ import mongoose from "mongoose";
 import geoPointSchema from "./GeoPoint.js";
 
 const tripSchema = new mongoose.Schema({
-    driverId: {
+    ownerId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
         required: true
     },
+    bookingId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Booking",
+        default: null
+    },
+    driverId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
     cabId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Cab",
-        required: true
+        default: null
     },
+    memberIds: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
     pickup: {
         type: geoPointSchema,
         required: true
@@ -58,6 +72,11 @@ const tripSchema = new mongoose.Schema({
         default: 0,
         min: 0
     },
+    availableLuggage: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
     estimatedFare: {
         type: Number,
         required: true,
@@ -68,6 +87,10 @@ const tripSchema = new mongoose.Schema({
         type: String,
         enum: ["PUBLIC", "COLLEGE_ONLY"],
         default: "PUBLIC"
+    },
+    studentsOnly: {
+        type: Boolean,
+        default: false
     },
     pickupRules: {
         maxPickupDistance: {
@@ -109,6 +132,7 @@ const tripSchema = new mongoose.Schema({
 tripSchema.index({ "pickup.location": "2dsphere" });
 tripSchema.index({ "destination.location": "2dsphere" });
 tripSchema.index({ status: 1, visibility: 1, startsAt: 1 });
+tripSchema.index({ "destination.name": 1, startsAt: 1 });
 tripSchema.index({ "destination.name": "text" });
 
 export default mongoose.model("Trip", tripSchema);

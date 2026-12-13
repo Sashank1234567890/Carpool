@@ -5,15 +5,19 @@ import protect from "../middleware/auth.middleware.js";
 import {
   applyAsDriver,
   addVehicle,
-  myVerification
+  myVerification,
+  updateMyCab,
+  getOnlineCabs
 } from "../controllers/driver.controller.js";
 
 const router = Router();
 
 router.use(protect);
 
+router.get("/cabs/online", getOnlineCabs);
 router.post("/apply", applyAsDriver);
 router.post("/vehicles", addVehicle);
+router.patch("/vehicles/:cabId", updateMyCab);
 router.get("/me", myVerification);
 
 export default router;

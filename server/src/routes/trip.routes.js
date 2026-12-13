@@ -1,0 +1,121 @@
+import { Router } from "express";
+import { StatusCodes } from "http-status-codes";
+import { rateLimit } from "express-rate-limit";
+
+import protect from "../middleware/auth.middleware.js";
+import {
+    createTripSchema,
+    editTripSchema,
+    searchTripsSchema,
+    joinTripSchema
+} from "../validators/trip.validator.js";
+import {
+    createTrip,
+    searchTrips,
+    getTripDetails,
+    editTrip,
+    cancelTrip,
+    listMyTrips
+} from "../services/trip.service.js";
+import { requestToJoin, leaveTrip } from "../services/request.service.js";
+
+const router = Router();
+router.use(protect);
+
+const joinLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: process.env.NODE_ENV === "test" ? 1000 : 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: "Too many join requests. Please wait." }
+});
+
+router.get("/search", async (req, res, next) => {
+    try {
+        const query = searchTripsSchema.parse(req.query);
+        const result = await searchTrips(req.user, query);
+        res.json({ success: true, data: result });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get("/mine", async (req, res, next) => {
+    try {
+        const trips = await listMyTrips(req.user._id);
+        res.json({ success: true, data: trips });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.post("/", async (req, res, next) => {
+    try {
+        const data = createTripSchema.parse(req.body);
+        const trip = await createTrip(req.user, data);
+        res.status(StatusCodes.CREATED).json({
+            success: true,
+            message: "Trip created",
+            data: trip
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get("/:tripId", async (req, res, next) => {
+    try {
+        const details = await getTripDetails(req.user, req.params.tripId);
+        res.json({ success: true, data: details });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.patch("/:tripId", async (req, res, next) => {
+    try {
+        const data = editTripSchema.parse(req.body);
+        const trip = await editTrip(req.user, req.params.tripId, data);
+        res.json({ success: true, message: "Trip updated", data: trip });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.post("/:tripId/cancel", async (req, res, next) => {
+    try {
+        const trip = await cancelTrip(req.user._id, req.params.tripId);
+        res.json({ success: true, message: "Trip cancelled", data: trip });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.post("/:tripId/join", joinLimiter, async (req, res, next) => {
+    try {
+        const { bags } = joinTripSchema.parse(req.body || {});
+        const joinReq = await requestToJoin(req.user, req.params.tripId, bags);
+        res.status(StatusCodes.CREATED).json({
+            success: true,
+            message: "Join request sent",
+            data: joinReq
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.post("/:tripId/leave", async (req, res, next) => {
+    try {
+        const result = await leaveTrip(req.user._id, req.params.tripId);
+        res.json({
+            success: true,
+            message: "Left trip successfully",
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+export default router;

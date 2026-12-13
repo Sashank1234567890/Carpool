@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import { StatusCodes } from "http-status-codes";
 
 import authRoutes from "./routes/auth.routes.js";
+import { csrfProtect } from "./middleware/csrf.middleware.js";
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(cors({
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(csrfProtect);
 
 app.get("/", (req, res) => {
     res.status(200).json({
@@ -37,9 +39,15 @@ app.use("/api/auth", authRoutes);
 
 import driverRoutes from "./routes/driver.routes.js";
 import adminDriverRoutes from "./routes/admin-driver.routes.js";
+import bookingRoutes from "./routes/booking.routes.js";
+import tripRoutes from "./routes/trip.routes.js";
+import requestRoutes from "./routes/request.routes.js";
 
 app.use("/api/drivers", driverRoutes);
 app.use("/api/admin/driver-verification", adminDriverRoutes);
+app.use("/api/bookings", bookingRoutes);
+app.use("/api/trips", tripRoutes);
+app.use("/api/requests", requestRoutes);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);

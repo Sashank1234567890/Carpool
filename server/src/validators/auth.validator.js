@@ -4,13 +4,14 @@ export const registerSchema = z.object({
     name: z.string().trim().min(2).max(80),
     email: z.string().trim().email().transform(value => value.toLowerCase()),
     password: z.string().min(8).max(72),
-    age: z.coerce.number().int().min(18).max(100).optional(),
+    age: z.coerce.number().int().min(18).max(100),
     gender: z.enum([
         "MALE",
         "FEMALE",
         "OTHER",
         "PREFER_NOT_TO_SAY"
-    ]).optional()
+    ]).optional(),
+    role: z.enum(["RIDER", "DRIVER"]).optional().default("RIDER")
 });
 
 export const verifyEmailSchema = z.object({
