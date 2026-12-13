@@ -30,6 +30,7 @@ export function Navbar() {
                         <>
                             <Link to="/" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">Home</Link>
                             <Link to="/my-trips" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">My Trips</Link>
+                            <Link to="/notifications" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">Alerts</Link>
                             {isDriver && (
                                 <Link to="/driver" className="rounded px-2 py-1 text-slate-700 hover:bg-slate-100">Driver</Link>
                             )}

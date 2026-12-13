@@ -5,11 +5,29 @@ import User from "../models/User.js";
 import Cab from "../models/Cab.js";
 import Booking from "../models/Booking.js";
 import Trip from "../models/Trip.js";
+import { sendTripMessage } from "../services/chat.service.js";
 
 let ioInstance = null;
 
 export function getIO() {
     return ioInstance;
+}
+
+export async function evictUserFromTripRooms(tripId, userId) {
+    if (!ioInstance) return;
+    const sockets = await ioInstance.in(`user:${userId.toString()}`).fetchSockets();
+    for (const s of sockets) {
+        s.leave(`chat:${tripId.toString()}`);
+        s.leave(`trip:${tripId.toString()}`);
+    }
+}
+
+export async function disconnectUserSockets(userId) {
+    if (!ioInstance) return;
+    const sockets = await ioInstance.in(`user:${userId.toString()}`).fetchSockets();
+    for (const s of sockets) {
+        s.disconnect(true);
+    }
 }
 
 function parseCookies(cookieHeader = "") {
@@ -157,6 +175,34 @@ export function attachSockets(httpServer) {
                 return ack?.({ ok: true });
             } catch {
                 return ack?.({ ok: false, message: "Location update failed" });
+            }
+        });
+
+        // Trip chat room join (accepted members only)
+        socket.on("trip:join-chat", async ({ tripId }, ack) => {
+            try {
+                const trip = await Trip.findById(tripId).select("memberIds").lean();
+                if (!trip || !trip.memberIds.some(id => id.toString() === userId)) {
+                    return ack?.({ ok: false, message: "Unauthorized" });
+                }
+                socket.join(`chat:${tripId}`);
+                return ack?.({ ok: true });
+            } catch {
+                return ack?.({ ok: false, message: "Failed to join chat" });
+            }
+        });
+
+        // Trip chat message send (accepted members only)
+        socket.on("trip:send-message", async ({ tripId, message }, ack) => {
+            try {
+                if (!message || typeof message !== "string" || !message.trim()) {
+                    return ack?.({ ok: false, message: "Message cannot be empty" });
+                }
+                const saved = await sendTripMessage(tripId, socket.user._id, message.trim().slice(0, 2000));
+                io.to(`chat:${tripId}`).emit("chat:message", saved);
+                return ack?.({ ok: true, data: saved });
+            } catch (err) {
+                return ack?.({ ok: false, message: err.message || "Send failed" });
             }
         });
     });

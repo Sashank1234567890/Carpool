@@ -8,6 +8,7 @@ import JoinRequest from "../models/JoinRequest.js";
 import Notification from "../models/Notification.js";
 import { getBlockedUserIds } from "./trip.service.js";
 import { splitFareByMemberIds } from "./fare.service.js";
+import { evictUserFromTripRooms } from "../sockets/index.js";
 
 const CONCRETE_GENDERS = new Set(["MALE", "FEMALE", "OTHER"]);
 
@@ -291,6 +292,7 @@ export async function leaveTrip(userId, tripId) {
             }
         });
 
+        await evictUserFromTripRooms(tripId, userId);
         return { trip: updatedTrip, fareSplit };
     } finally {
         await session.endSession();

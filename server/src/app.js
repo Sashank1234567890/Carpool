@@ -44,6 +44,10 @@ import tripRoutes from "./routes/trip.routes.js";
 import requestRoutes from "./routes/request.routes.js";
 import studentVerificationRoutes from "./routes/student-verification.routes.js";
 import adminStudentRoutes from "./routes/admin-student.routes.js";
+import chatRoutes from "./routes/chat.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
+import safetyRoutes from "./routes/safety.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 
 app.use("/api/drivers", driverRoutes);
 app.use("/api/admin/driver-verification", adminDriverRoutes);
@@ -52,6 +56,10 @@ app.use("/api/trips", tripRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/student-verification", studentVerificationRoutes);
 app.use("/api/admin/student-verification", adminStudentRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/safety", safetyRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);

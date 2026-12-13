@@ -21,13 +21,13 @@ const toGeoPoint = (input) => ({
 
 export async function getBlockedUserIds(userId) {
     const blocks = await Block.find({
-        $or: [{ blockerId: userId }, { blockedId: userId }]
+        $or: [{ blockerId: userId }, { blockedUserId: userId }]
     }).lean();
 
     const ids = new Set();
     for (const b of blocks) {
         if (b.blockerId.toString() !== userId.toString()) ids.add(b.blockerId.toString());
-        if (b.blockedId.toString() !== userId.toString()) ids.add(b.blockedId.toString());
+        if (b.blockedUserId.toString() !== userId.toString()) ids.add(b.blockedUserId.toString());
     }
     return Array.from(ids);
 }

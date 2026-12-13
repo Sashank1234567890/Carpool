@@ -4,10 +4,13 @@ import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
 import { ErrorState, LoadingState } from "../components/StateViews.jsx";
 import { CabMap } from "../components/CabMap.jsx";
+import { ChatPanel } from "../components/ChatPanel.jsx";
 import { useSocket } from "../hooks/useSocket.js";
+import { useAuth } from "../hooks/useAuth.jsx";
 
 export function TripDetailsPage() {
     const { tripId } = useParams();
+    const { user } = useAuth();
     const socket = useSocket();
     const [data, setData] = useState(null);
     const [liveCoords, setLiveCoords] = useState(null);
@@ -62,6 +65,42 @@ export function TripDetailsPage() {
             await apiFetch(url, { method: "POST", body: JSON.stringify({}) });
             setMsg(successText);
             await load();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const blockMember = async (memberId) => {
+        setError("");
+        setMsg("");
+        try {
+            await apiFetch("/api/safety/block", {
+                method: "POST",
+                body: JSON.stringify({ blockedUserId: memberId })
+            });
+            setMsg("User blocked.");
+            await load();
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const reportMember = async (memberId) => {
+        const description = window.prompt("Describe the safety issue:");
+        if (!description || description.trim().length < 5) return;
+        setError("");
+        setMsg("");
+        try {
+            await apiFetch("/api/safety/report", {
+                method: "POST",
+                body: JSON.stringify({
+                    reportedUserId: memberId,
+                    tripId,
+                    category: "INAPPROPRIATE_BEHAVIOUR",
+                    description: description.trim()
+                })
+            });
+            setMsg("Report submitted to admins.");
         } catch (err) {
             setError(err.message);
         }
@@ -175,12 +214,22 @@ export function TripDetailsPage() {
                                         <p className="text-xs text-slate-500">Phone: {m.phone}</p>
                                     )}
                                 </div>
-                                <span className="font-semibold text-slate-900">₹{share ?? trip.estimatedFare}</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-slate-900">₹{share ?? trip.estimatedFare}</span>
+                                    {m.id !== user?.id && (
+                                        <>
+                                            <button type="button" onClick={() => blockMember(m.id)} className="text-[11px] text-slate-500 hover:text-red-600">Block</button>
+                                            <button type="button" onClick={() => reportMember(m.id)} className="text-[11px] text-slate-500 hover:text-amber-600">Report</button>
+                                        </>
+                                    )}
+                                </div>
                             </li>
                         );
                     })}
                 </ul>
             </section>
+
+            {isMember && <ChatPanel tripId={trip.id} />}
 
             {isOwner && requests.length > 0 && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

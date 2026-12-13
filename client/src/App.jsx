@@ -10,6 +10,7 @@ import { MyTripsPage } from "./pages/MyTripsPage.jsx";
 import { DriverPage } from "./pages/DriverPage.jsx";
 import { ProfilePage } from "./pages/ProfilePage.jsx";
 import { AdminPage } from "./pages/AdminPage.jsx";
+import { NotificationsPage } from "./pages/NotificationsPage.jsx";
 
 export default function App() {
     return (
@@ -24,6 +25,7 @@ export default function App() {
                             <Route path="/search" element={<ProtectedRoute><SearchResultsPage /></ProtectedRoute>} />
                             <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailsPage /></ProtectedRoute>} />
                             <Route path="/my-trips" element={<ProtectedRoute><MyTripsPage /></ProtectedRoute>} />
+                            <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
                             <Route path="/driver" element={<ProtectedRoute requireRole="DRIVER"><DriverPage /></ProtectedRoute>} />
                             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
                             <Route path="/admin" element={<ProtectedRoute requireRole="ADMIN"><AdminPage /></ProtectedRoute>} />
