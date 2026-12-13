@@ -1,0 +1,39 @@
+import { BrowserRouter, Route, Routes, Navigate } from "react-router";
+import { AuthProvider } from "./hooks/useAuth.jsx";
+import { Navbar } from "./components/Navbar.jsx";
+import { ProtectedRoute } from "./components/ProtectedRoute.jsx";
+import { AuthPage } from "./pages/AuthPage.jsx";
+import { HomePage } from "./pages/HomePage.jsx";
+import { SearchResultsPage } from "./pages/SearchResultsPage.jsx";
+import { CreateTripPage } from "./pages/CreateTripPage.jsx";
+import { TripDetailsPage } from "./pages/TripDetailsPage.jsx";
+import { MyTripsPage } from "./pages/MyTripsPage.jsx";
+import { DriverPage } from "./pages/DriverPage.jsx";
+import { ProfilePage } from "./pages/ProfilePage.jsx";
+import { AdminPage } from "./pages/AdminPage.jsx";
+
+export default function App() {
+    return (
+        <BrowserRouter>
+            <AuthProvider>
+                <div className="min-h-screen bg-slate-50">
+                    <Navbar />
+                    <main className="mx-auto max-w-4xl px-3 py-4 sm:px-4">
+                        <Routes>
+                            <Route path="/auth" element={<AuthPage />} />
+                            <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+                            <Route path="/search" element={<ProtectedRoute><SearchResultsPage /></ProtectedRoute>} />
+                            <Route path="/trips/new" element={<ProtectedRoute><CreateTripPage /></ProtectedRoute>} />
+                            <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailsPage /></ProtectedRoute>} />
+                            <Route path="/my-trips" element={<ProtectedRoute><MyTripsPage /></ProtectedRoute>} />
+                            <Route path="/driver" element={<ProtectedRoute requireRole="DRIVER"><DriverPage /></ProtectedRoute>} />
+                            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                            <Route path="/admin" element={<ProtectedRoute requireRole="ADMIN"><AdminPage /></ProtectedRoute>} />
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </main>
+                </div>
+            </AuthProvider>
+        </BrowserRouter>
+    );
+}
