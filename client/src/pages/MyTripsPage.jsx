@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { ArrowRight, Car, Clock, Share2, ShieldCheck } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { formatIST } from "../utils/time.js";
@@ -103,9 +104,10 @@ export function MyTripsPage() {
                                     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">{b.status}</span>
                                 </div>
                                 <p className="mt-1 text-xs text-slate-500">{formatIST(b.startsAt)} • ₹{b.estimatedFare}</p>
-                                <div className="mt-2 flex flex-wrap gap-3">
+                                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-2.5">
                                     {b.tripId && (
-                                        <Link to={`/trips/${b.tripId}`} className="text-xs font-medium text-indigo-600 hover:underline">
+                                        <Link to={`/trips/${b.tripId}`} className="inline-flex items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
+                                            <ArrowRight className="h-3.5 w-3.5" />
                                             View Shared Trip
                                         </Link>
                                     )}
@@ -114,16 +116,18 @@ export function MyTripsPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => shareBooking(b._id, false)}
-                                                className="text-xs font-medium text-indigo-600 hover:underline"
+                                                className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                                             >
+                                                <Share2 className="h-3.5 w-3.5" />
                                                 Repost as Shared Ride
                                             </button>
                                             {user?.isVerifiedStudent && (
                                                 <button
                                                     type="button"
                                                     onClick={() => shareBooking(b._id, true)}
-                                                    className="text-xs font-medium text-emerald-700 hover:underline"
+                                                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                                                 >
+                                                    <ShieldCheck className="h-3.5 w-3.5" />
                                                     Repost (Students Only)
                                                 </button>
                                             )}
@@ -133,7 +137,7 @@ export function MyTripsPage() {
                                         <button
                                             type="button"
                                             onClick={() => cancelBooking(b._id)}
-                                            className="text-xs font-medium text-red-600 hover:underline"
+                                            className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
                                         >
                                             Cancel Booking
                                         </button>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { MapPin, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { MapPin, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
@@ -84,123 +84,137 @@ export function HomePage() {
 
     return (
         <div className="space-y-6">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex items-center gap-2">
-                    <Search className="h-5 w-5 text-indigo-600" />
-                    <h1 className="text-lg font-bold text-slate-900">Find a Shared Ride</h1>
-                </div>
-                <p className="mt-0.5 text-xs text-slate-500">
-                    Match with co-travellers or book an available cab and repost it to share fares.
-                </p>
-
-                <form onSubmit={handleSearch} className="mt-4 space-y-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                            <label htmlFor="pickup" className="flex items-center gap-1 text-xs font-medium text-slate-700">
-                                <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                Pickup Area
-                            </label>
-                            <input
-                                id="pickup"
-                                placeholder="e.g. Campus Gate 1"
-                                value={search.pickup}
-                                onChange={(e) => setSearch({ ...search, pickup: e.target.value })}
-                                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="destination" className="flex items-center gap-1 text-xs font-medium text-slate-700">
-                                <MapPin className="h-3.5 w-3.5 text-indigo-500" />
-                                Destination
-                            </label>
-                            <input
-                                id="destination"
-                                required
-                                placeholder="e.g. IGI Airport"
-                                value={search.destination}
-                                onChange={(e) => setSearch({ ...search, destination: e.target.value })}
-                                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                            />
-                        </div>
+            <div>
+                <section className="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 px-5 pb-12 pt-6 text-white shadow-md sm:px-7 sm:pt-8">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>Smart cab sharing • Exact rupee splits</span>
                     </div>
+                    <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                        Where are you headed?
+                    </h1>
+                    <p className="mt-1 text-xs text-indigo-100 sm:text-sm">
+                        Find matching shared rides or book a verified cab and repost free seats.
+                    </p>
+                </section>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <DateTimePicker
-                            id="startsAt"
-                            label="Earliest Departure"
-                            value={search.startsAt}
-                            onChange={(d) => setSearch({ ...search, startsAt: d })}
-                        />
-                        <DateTimePicker
-                            id="endsAt"
-                            label="Latest Departure"
-                            value={search.endsAt}
-                            onChange={(d) => setSearch({ ...search, endsAt: d })}
-                        />
-                    </div>
+                <section className="-mt-7 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-lg shadow-slate-200/60 sm:mx-2 sm:p-6">
+                    <form onSubmit={handleSearch} className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="pickup" className="block text-xs font-semibold text-slate-700">Pickup Area</label>
+                                <div className="relative mt-1">
+                                    <MapPin className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                    <input
+                                        id="pickup"
+                                        placeholder="e.g. Campus Gate 1"
+                                        value={search.pickup}
+                                        onChange={(e) => setSearch({ ...search, pickup: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label htmlFor="destination" className="block text-xs font-semibold text-slate-700">Destination</label>
+                                <div className="relative mt-1">
+                                    <MapPin className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-indigo-500" />
+                                    <input
+                                        id="destination"
+                                        required
+                                        placeholder="e.g. IGI Airport"
+                                        value={search.destination}
+                                        onChange={(e) => setSearch({ ...search, destination: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                    />
+                                </div>
+                            </div>
+                        </div>
 
-                    <div className="flex flex-wrap items-center gap-4">
-                        <div>
-                            <label htmlFor="seatsNeeded" className="block text-xs font-medium text-slate-700">Seats</label>
-                            <input
-                                id="seatsNeeded"
-                                type="number"
-                                min={1}
-                                max={6}
-                                value={search.seatsNeeded}
-                                onChange={(e) => setSearch({ ...search, seatsNeeded: Number(e.target.value) })}
-                                className="mt-1 w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                        <div className="grid gap-4 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 sm:grid-cols-2 sm:p-4">
+                            <DateTimePicker
+                                id="startsAt"
+                                label="Earliest Departure"
+                                value={search.startsAt}
+                                onChange={(d) => setSearch({ ...search, startsAt: d })}
+                            />
+                            <DateTimePicker
+                                id="endsAt"
+                                label="Latest Departure"
+                                value={search.endsAt}
+                                onChange={(d) => setSearch({ ...search, endsAt: d })}
                             />
                         </div>
-                        <div>
-                            <label htmlFor="bagsNeeded" className="block text-xs font-medium text-slate-700">Bags</label>
-                            <input
-                                id="bagsNeeded"
-                                type="number"
-                                min={0}
-                                max={10}
-                                value={search.bagsNeeded}
-                                onChange={(e) => setSearch({ ...search, bagsNeeded: Number(e.target.value) })}
-                                className="mt-1 w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
-                            />
-                        </div>
-                        {user?.isVerifiedStudent && (
-                            <label className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
-                                <input
-                                    type="checkbox"
-                                    checked={search.studentsOnly}
-                                    onChange={(e) => setSearch({ ...search, studentsOnly: e.target.checked })}
-                                />
-                                <ShieldCheck className="h-3.5 w-3.5" />
-                                Verified students only
-                            </label>
-                        )}
-                    </div>
 
-                    <button
-                        type="submit"
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                        <Search className="h-4 w-4" />
-                        Search Shared Rides
-                    </button>
-                </form>
-            </section>
+                        <div className="flex flex-wrap items-end justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div>
+                                    <label htmlFor="seatsNeeded" className="block text-xs font-semibold text-slate-700">Seats</label>
+                                    <input
+                                        id="seatsNeeded"
+                                        type="number"
+                                        min={1}
+                                        max={6}
+                                        value={search.seatsNeeded}
+                                        onChange={(e) => setSearch({ ...search, seatsNeeded: Number(e.target.value) })}
+                                        className="mt-1 w-20 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium focus:border-indigo-500 focus:bg-white focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="bagsNeeded" className="block text-xs font-semibold text-slate-700">Bags</label>
+                                    <input
+                                        id="bagsNeeded"
+                                        type="number"
+                                        min={0}
+                                        max={10}
+                                        value={search.bagsNeeded}
+                                        onChange={(e) => setSearch({ ...search, bagsNeeded: Number(e.target.value) })}
+                                        className="mt-1 w-20 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium focus:border-indigo-500 focus:bg-white focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            {user?.isVerifiedStudent && (
+                                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                                    <input
+                                        type="checkbox"
+                                        checked={search.studentsOnly}
+                                        onChange={(e) => setSearch({ ...search, studentsOnly: e.target.checked })}
+                                        className="accent-emerald-600"
+                                    />
+                                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                                    Verified students only
+                                </label>
+                            )}
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-700 hover:to-violet-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                            <Search className="h-4 w-4" />
+                            Search Matching Rides
+                        </button>
+                    </form>
+                </section>
+            </div>
 
             <section className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-base font-bold text-slate-900">Online Cabs Available to Book</h2>
+                    <div className="flex items-center gap-2">
+                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <h2 className="text-base font-bold text-slate-900">Online Cabs Nearby</h2>
+                    </div>
                     <button
                         type="button"
                         onClick={loadCabs}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
                     >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Refresh
                     </button>
                 </div>
 
-                {bookingMsg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{bookingMsg}</p>}
+                {bookingMsg && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{bookingMsg}</p>}
                 {cabError && <ErrorState message={cabError} onRetry={loadCabs} />}
 
                 {loadingCabs ? (
@@ -208,18 +222,23 @@ export function HomePage() {
                 ) : cabs.length === 0 ? (
                     <EmptyState title="No cabs online right now" subtitle="You can still search for shared rides above." />
                 ) : (
-                    <>
-                        <CabMap
-                            markers={cabs
-                                .filter((c) => c.approximateLocation?.coordinates)
-                                .map((c) => ({
-                                    coordinates: c.approximateLocation.coordinates,
-                                    label: `${c.vehicleModel} (₹${c.fare}) — approx. area`,
-                                    exact: false
-                                }))}
-                        />
+                    <div className="space-y-4">
+                        <div className="space-y-1.5">
+                            <CabMap
+                                markers={cabs
+                                    .filter((c) => c.approximateLocation?.coordinates)
+                                    .map((c) => ({
+                                        coordinates: c.approximateLocation.coordinates,
+                                        label: `${c.vehicleModel} (₹${c.fare}) — approx. area`,
+                                        exact: false
+                                    }))}
+                            />
+                            <p className="text-[11px] text-slate-400">
+                                Approximate cab areas are shown for driver privacy until a booking is accepted.
+                            </p>
+                        </div>
                         <CabCarousel cabs={cabs} onBook={bookCab} />
-                    </>
+                    </div>
                 )}
             </section>
         </div>

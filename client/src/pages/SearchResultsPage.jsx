@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { ArrowRight, Clock, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
@@ -45,44 +46,58 @@ export function SearchResultsPage() {
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <h1 className="text-lg font-bold text-slate-900">Matching Shared Rides</h1>
-                <Link to="/" className="text-xs font-medium text-indigo-600 hover:underline">New Search</Link>
+                <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Matching Shared Rides</h1>
+                <Link to="/" className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-600 shadow-2xs hover:bg-slate-50">
+                    New Search
+                </Link>
             </div>
 
-            {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</p>}
+            {msg && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{msg}</p>}
             {error && <ErrorState message={error} onRetry={load} />}
 
             {loading ? (
                 <LoadingState label="Searching matching trips..." />
             ) : items.length === 0 ? (
-                <EmptyState title="No matching rides found" subtitle="Try widening your time window or posting a new trip." />
+                <EmptyState title="No matching rides found" subtitle="Try widening your time window or booking a shareable cab from Home." />
             ) : (
                 <div className="space-y-3">
                     {items.map((item) => (
-                        <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div key={item.id} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:shadow-md">
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                    <p className="font-semibold text-slate-900">
-                                        {item.pickupArea} → {item.destination}
+                                <div className="space-y-1">
+                                    <p className="flex items-center gap-1.5 text-base font-bold text-slate-900">
+                                        <span>{item.pickupArea}</span>
+                                        <ArrowRight className="h-4 w-4 text-indigo-500" />
+                                        <span>{item.destination}</span>
                                     </p>
-                                    <p className="text-xs text-slate-500">{formatIST(item.startsAt)}</p>
-                                    <p className="mt-1 text-xs font-medium text-indigo-700">{item.reason}</p>
+                                    <p className="inline-flex items-center gap-1 text-xs text-slate-500">
+                                        <Clock className="h-3.5 w-3.5" />
+                                        {formatIST(item.startsAt)}
+                                    </p>
+                                    <p className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                                        <Sparkles className="h-3 w-3" />
+                                        {item.reason}
+                                    </p>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-sm font-bold text-slate-900">₹{item.estimatedFare} total</p>
-                                    <p className="text-xs text-slate-500">{item.availableSeats} seats left</p>
+                                    <p className="text-base font-extrabold text-slate-900">₹{item.estimatedFare}</p>
+                                    <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                                        <Users className="h-3.5 w-3.5" />
+                                        {item.availableSeats} seats left
+                                    </p>
                                 </div>
                             </div>
 
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                                 <div className="flex gap-1.5">
                                     {item.studentsOnly && (
-                                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                                            <ShieldCheck className="h-3 w-3" />
                                             Students Only
                                         </span>
                                     )}
                                     {item.sameGenderOnly && (
-                                        <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-medium text-purple-800">
+                                        <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800">
                                             Same Gender
                                         </span>
                                     )}
@@ -90,14 +105,14 @@ export function SearchResultsPage() {
                                 <div className="flex gap-2">
                                     <Link
                                         to={`/trips/${item.id}`}
-                                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                        className="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                                     >
                                         Details
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() => handleJoin(item.id)}
-                                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                                        className="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-indigo-700"
                                     >
                                         Request to Join
                                     </button>

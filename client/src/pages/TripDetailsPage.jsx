@@ -202,17 +202,22 @@ export function TripDetailsPage() {
                     {members.map((m) => {
                         const share = fareSplit?.shares?.find((s) => s.userId === m.id)?.amount;
                         return (
-                            <li key={m.id} className="flex items-center justify-between py-2">
-                                <div>
-                                    <span className="font-medium text-slate-800">{m.name}</span>
-                                    {m.isVerifiedStudent && (
-                                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                                            Student
-                                        </span>
-                                    )}
-                                    {isMember && m.phone && (
-                                        <p className="text-xs text-slate-500">Phone: {m.phone}</p>
-                                    )}
+                            <li key={m.id} className="flex items-center justify-between py-2.5">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+                                        {(m.name || "U").slice(0, 2).toUpperCase()}
+                                    </span>
+                                    <div>
+                                        <span className="font-semibold text-slate-800">{m.name}</span>
+                                        {m.isVerifiedStudent && (
+                                            <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                Student
+                                            </span>
+                                        )}
+                                        {isMember && m.phone && (
+                                            <p className="text-xs text-slate-500">Phone: {m.phone}</p>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <span className="font-semibold text-slate-900">₹{share ?? trip.estimatedFare}</span>
