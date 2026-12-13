@@ -56,6 +56,19 @@ const userSchema = new mongoose.Schema({
         type: String,
         default: null
     },
+    photoStatus: {
+        type: String,
+        enum: ["NONE", "PENDING", "APPROVED", "REJECTED", "RESUBMISSION_REQUIRED"],
+        default: "NONE"
+    },
+    photoRejectionReason: {
+        type: String,
+        default: null
+    },
+    photoVerifiedAt: {
+        type: Date,
+        default: null
+    },
     isEmailVerified: {
         type: Boolean,
         default: false

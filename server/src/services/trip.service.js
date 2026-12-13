@@ -9,6 +9,7 @@ import JoinRequest from "../models/JoinRequest.js";
 import Notification from "../models/Notification.js";
 import { matchTrips, haversineKm } from "./matching.service.js";
 import { splitFareByMemberIds, splitFareWeighted } from "./fare.service.js";
+import { getPublicMediaUrl } from "./storage.service.js";
 
 const toGeoPoint = (input) => ({
     name: input.name,
@@ -212,14 +213,25 @@ export async function searchTrips(user, query) {
         availableSeats: { $gte: query.seatsNeeded },
         availableLuggage: { $gte: query.bagsNeeded }
     })
-        .populate("ownerId", "gender isVerifiedStudent")
+        .populate("ownerId", "gender isVerifiedStudent profilePhoto photoStatus ratingAverage ratingCount")
+        .populate("cabId", "vehicleModel color photos photoStatus")
         .lean();
 
     const normalized = candidates.map((t) => ({
         ...t,
         ownerId: t.ownerId?._id || t.ownerId,
         ownerGender: t.ownerId?.gender || null,
-        ownerIsVerifiedStudent: Boolean(t.ownerId?.isVerifiedStudent)
+        ownerIsVerifiedStudent: Boolean(t.ownerId?.isVerifiedStudent),
+        ownerAvatarUrl: getPublicMediaUrl(t.ownerId?.profilePhoto),
+        ownerPhotoVerified: t.ownerId?.photoStatus === "APPROVED",
+        ownerRatingAverage: t.ownerId?.ratingAverage || 0,
+        ownerRatingCount: t.ownerId?.ratingCount || 0,
+        cabMeta: t.cabId ? {
+            vehicleModel: t.cabId.vehicleModel,
+            color: t.cabId.color || "",
+            photoUrl: getPublicMediaUrl((t.cabId.photos || []).find(p => p.isPrimary)?.key || t.cabId.photos?.[0]?.key),
+            photoVerified: t.cabId.photoStatus === "APPROVED"
+        } : null
     }));
 
     const pickupCoords =
@@ -274,6 +286,11 @@ export async function searchTrips(user, query) {
             isStudentHighlight: Boolean(isStudentHighlight),
             studentsOnly: Boolean(trip.studentsOnly),
             sameGenderOnly: Boolean(trip.sameGenderOnly),
+            driverAvatarUrl: trip.ownerAvatarUrl || null,
+            photoVerified: Boolean(trip.ownerPhotoVerified),
+            driverRatingAverage: trip.ownerRatingAverage || 0,
+            driverRatingCount: trip.ownerRatingCount || 0,
+            cab: trip.cabMeta || null,
             score,
             overlapMinutes,
             reason
@@ -285,8 +302,9 @@ export async function searchTrips(user, query) {
 
 export async function getTripDetails(viewer, tripId) {
     const trip = await Trip.findById(tripId)
-        .populate("memberIds", "name gender phone isVerifiedStudent")
-        .populate("ownerId", "name gender isVerifiedStudent")
+        .populate("memberIds", "name gender profilePhoto photoStatus isVerifiedStudent")
+        .populate("ownerId", "name gender profilePhoto photoStatus isVerifiedStudent")
+        .populate("cabId", "vehicleModel vehicleType color vehicleNumber photos photoStatus")
         .lean();
 
     if (!trip) {
@@ -309,7 +327,11 @@ export async function getTripDetails(viewer, tripId) {
     const members = trip.memberIds.map(m => ({
         id: m._id,
         name: m.name,
-        isVerifiedStudent: Boolean(m.isVerifiedStudent)
+        isVerifiedStudent: Boolean(m.isVerifiedStudent),
+        ...(isMember ? {
+            avatarUrl: getPublicMediaUrl(m.profilePhoto),
+            photoVerified: m.photoStatus === "APPROVED"
+        } : {})
     }));
 
     const fareSplit = splitFareByMemberIds(
@@ -342,7 +364,15 @@ export async function getTripDetails(viewer, tripId) {
             sameGenderOnly: trip.sameGenderOnly,
             studentsOnly: trip.studentsOnly,
             notes: trip.notes,
-            status: trip.status
+            status: trip.status,
+            cab: trip.cabId ? {
+                vehicleModel: trip.cabId.vehicleModel,
+                vehicleType: trip.cabId.vehicleType,
+                color: trip.cabId.color || "",
+                photoUrl: getPublicMediaUrl((trip.cabId.photos || [])[0]?.key),
+                photoVerified: trip.cabId.photoStatus === "APPROVED",
+                ...(isMember ? { vehicleNumber: trip.cabId.vehicleNumber } : {})
+            } : null
         },
         isMember,
         isOwner,

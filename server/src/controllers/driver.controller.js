@@ -97,7 +97,7 @@ export async function getOnlineCabs(req, res, next) {
 
 export async function getCabById(req, res, next) {
   try {
-    const data = await getCabDetails(req.params.cabId);
+    const data = await getCabDetails(req.params.cabId, req.user);
     res.json({ success: true, data });
   } catch (error) {
     next(error);

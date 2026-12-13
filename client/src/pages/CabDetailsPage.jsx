@@ -85,7 +85,8 @@ export function CabDetailsPage() {
     if (!details) return null;
 
     const { cab, driver, reviews } = details;
-    const imgSrc = cab.vehicleType === "SUV" ? "/images/cab-suv.jpg" : "/images/cab-sedan.jpg";
+    const fallbackImg = cab.vehicleType === "SUV" ? "/images/cab-suv.jpg" : "/images/cab-sedan.jpg";
+    const imgSrc = cab.photos?.[0]?.url || fallbackImg;
     const splitEstimate = Math.ceil(cab.fare / Math.max(1, cab.totalSeats));
 
     return (
@@ -103,9 +104,9 @@ export function CabDetailsPage() {
                 <div className="space-y-4 lg:col-span-7">
                     <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
                         <div className="relative h-48 w-full bg-slate-100 sm:h-60">
-                            <img src={imgSrc} alt={cab.vehicleModel} className="h-full w-full object-cover" />
+                            <img src={imgSrc} loading="lazy" alt={cab.vehicleModel} className="h-full w-full object-cover" />
                             <span className="absolute left-3 top-3 rounded-xl bg-white/90 px-2.5 py-1 text-xs font-bold text-slate-800 backdrop-blur">
-                                {cab.vehicleType} • {cab.vehicleNumber}
+                                {cab.vehicleType}{cab.color ? ` • ${cab.color}` : ""}{cab.vehicleNumber ? ` • ${cab.vehicleNumber}` : ""}
                             </span>
                             <span className="absolute right-3 top-3 rounded-xl bg-slate-900/85 px-3 py-1 text-sm font-extrabold text-white backdrop-blur">
                                 ₹{cab.fare}
@@ -152,13 +153,22 @@ export function CabDetailsPage() {
                     <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-sm font-extrabold text-white">
-                                    {(driver.name || "D").slice(0, 2).toUpperCase()}
-                                </span>
+                                {driver.avatarUrl ? (
+                                    <img src={driver.avatarUrl} loading="lazy" alt={driver.name} className="h-11 w-11 rounded-2xl object-cover" />
+                                ) : (
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-sm font-extrabold text-white">
+                                        {(driver.name || "D").slice(0, 2).toUpperCase()}
+                                    </span>
+                                )}
                                 <div>
                                     <p className="flex items-center gap-1.5 font-bold text-slate-900">
                                         {driver.name}
-                                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                        {driver.photoVerified && (
+                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                                <CheckCircle2 className="h-3 w-3" />
+                                                Photo verified
+                                            </span>
+                                        )}
                                     </p>
                                     <p className="text-xs text-slate-500">Verified Driver</p>
                                 </div>

@@ -49,6 +49,7 @@ import notificationRoutes from "./routes/notification.routes.js";
 import safetyRoutes from "./routes/safety.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import ratingRoutes from "./routes/rating.routes.js";
+import mediaRoutes from "./routes/media.routes.js";
 
 app.use("/api/drivers", driverRoutes);
 app.use("/api/admin/driver-verification", adminDriverRoutes);
@@ -62,6 +63,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/safety", safetyRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/ratings", ratingRoutes);
+app.use("/api/media", mediaRoutes);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);

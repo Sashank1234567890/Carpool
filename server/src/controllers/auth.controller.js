@@ -7,9 +7,11 @@ import Otp from "../models/Otp.js";
 import Trip from "../models/Trip.js";
 import Booking from "../models/Booking.js";
 import DriverProfile from "../models/DriverProfile.js";
+import Cab from "../models/Cab.js";
 import sendEmail from "../services/email.service.js";
 import { issueCsrfToken } from "../middleware/csrf.middleware.js";
 import { isTrustedIndianCollegeDomain } from "../services/student-verification.service.js";
+import { deleteObject, getPublicMediaUrl } from "../services/storage.service.js";
 
 const OTP_PURPOSE = "EMAIL_VERIFICATION";
 
@@ -101,6 +103,9 @@ const publicUser = user => ({
     isEmailVerified: user.isEmailVerified,
     isVerifiedStudent: Boolean(user.isVerifiedStudent),
     studentDomain: user.studentDomain || null,
+    profilePhoto: getPublicMediaUrl(user.profilePhoto),
+    photoStatus: user.photoStatus || "NONE",
+    photoVerified: user.photoStatus === "APPROVED",
     privacy: user.privacy
 });
 
@@ -413,6 +418,29 @@ export const deleteMe = async (req, res) => {
     try {
         const userId = req.user._id;
         const now = new Date();
+
+        // Remove all user-uploaded photos & private documents from storage
+        const [driverProf, cabs] = await Promise.all([
+            DriverProfile.findOne({ userId }).select("licenseDocumentKey").lean(),
+            Cab.find({ driverId: userId }).select("photos rcDocumentKey insuranceDocumentKey pucDocumentKey").lean()
+        ]);
+
+        if (req.user.profilePhoto) {
+            await deleteObject(req.user.profilePhoto, false);
+        }
+        if (driverProf?.licenseDocumentKey?.startsWith("private-docs/")) {
+            await deleteObject(driverProf.licenseDocumentKey, true);
+        }
+        for (const cab of cabs) {
+            for (const p of cab.photos || []) {
+                await deleteObject(p.key, false);
+            }
+            for (const docKey of [cab.rcDocumentKey, cab.insuranceDocumentKey, cab.pucDocumentKey]) {
+                if (docKey?.startsWith("private-docs/")) {
+                    await deleteObject(docKey, true);
+                }
+            }
+        }
 
         await Trip.updateMany(
             { ownerId: userId, startsAt: { $gt: now }, status: { $in: ["OPEN", "FULL"] } },

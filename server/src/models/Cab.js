@@ -23,6 +23,21 @@ const cabSchema = new mongoose.Schema({
         enum: ["HATCHBACK", "SEDAN", "SUV", "OTHER"],
         required: true
     },
+    color: {
+        type: String,
+        trim: true,
+        default: ""
+    },
+    photos: [{
+        key: { type: String, required: true },
+        isPrimary: { type: Boolean, default: false },
+        uploadedAt: { type: Date, default: Date.now }
+    }],
+    photoStatus: {
+        type: String,
+        enum: ["NONE", "PENDING", "APPROVED", "REJECTED", "RESUBMISSION_REQUIRED"],
+        default: "NONE"
+    },
     totalSeats: {
         type: Number,
         required: true,

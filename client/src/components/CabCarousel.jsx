@@ -1,11 +1,12 @@
 import { Link } from "react-router";
-import { Briefcase, MapPin, Star, Users } from "lucide-react";
+import { Briefcase, CheckCircle2, MapPin, Star, Users } from "lucide-react";
 
 export function CabCarousel({ cabs, onBook }) {
     return (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cabs.map((cab) => {
-                const imgSrc = cab.vehicleType === "SUV" ? "/images/cab-suv.jpg" : "/images/cab-sedan.jpg";
+                const fallbackImg = cab.vehicleType === "SUV" ? "/images/cab-suv.jpg" : "/images/cab-sedan.jpg";
+                const imgSrc = cab.photoUrl || fallbackImg;
                 const rating = cab.driver?.ratingCount > 0 ? cab.driver.ratingAverage.toFixed(1) : "New";
                 return (
                     <div
@@ -16,6 +17,7 @@ export function CabCarousel({ cabs, onBook }) {
                             <div className="relative h-32 w-full overflow-hidden bg-slate-100">
                                 <img
                                     src={imgSrc}
+                                    loading="lazy"
                                     alt={`${cab.vehicleModel} (${cab.vehicleType})`}
                                     className="h-full w-full object-cover transition duration-300 hover:scale-105"
                                 />
@@ -23,7 +25,7 @@ export function CabCarousel({ cabs, onBook }) {
                                     ₹{cab.fare}
                                 </span>
                                 <span className="absolute left-2.5 top-2.5 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 backdrop-blur">
-                                    {cab.vehicleType}
+                                    {cab.vehicleType}{cab.color ? ` • ${cab.color}` : ""}
                                 </span>
                             </div>
                         </Link>
@@ -38,10 +40,16 @@ export function CabCarousel({ cabs, onBook }) {
                                     {rating}
                                 </span>
                             </div>
-                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-500">
-                                <MapPin className="h-3 w-3 text-indigo-500" />
-                                {cab.areaName || "Delhi NCR"} • {cab.driver?.name || "Driver"}
-                            </p>
+                            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
+                                {cab.driver?.avatarUrl && (
+                                    <img src={cab.driver.avatarUrl} loading="lazy" alt="" className="h-4 w-4 rounded-full object-cover" />
+                                )}
+                                <MapPin className="h-3 w-3 shrink-0 text-indigo-500" />
+                                <span className="truncate">{cab.areaName || "Delhi NCR"} • {cab.driver?.name || "Driver"}</span>
+                                {cab.driver?.photoVerified && (
+                                    <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" title="Photo verified" />
+                                )}
+                            </div>
 
                             <div className="mt-2.5 flex items-center gap-4 text-xs font-medium text-slate-600">
                                 <span className="inline-flex items-center gap-1">

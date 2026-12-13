@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { GraduationCap, Lock, Mail, ShieldAlert, ShieldCheck, Trash2, User } from "lucide-react";
 import { apiFetch } from "../api/client.js";
 import { useAuth } from "../hooks/useAuth.jsx";
+import { ImageUploader } from "../components/ImageUploader.jsx";
 
 export function ProfilePage() {
     const { user, refreshUser, setUser } = useAuth();
@@ -74,9 +75,13 @@ export function ProfilePage() {
         <div className="grid gap-4 lg:grid-cols-12">
             <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-5">
                 <div className="flex items-center gap-3.5">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-lg font-extrabold text-white shadow-sm">
-                        {initials}
-                    </span>
+                    {user?.profilePhoto ? (
+                        <img src={user.profilePhoto} loading="lazy" alt={user.name} className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm" />
+                    ) : (
+                        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-lg font-extrabold text-white shadow-sm">
+                            {initials}
+                        </span>
+                    )}
                     <div>
                         <h1 className="text-xl font-extrabold tracking-tight text-slate-900">{user?.name}</h1>
                         <p className="inline-flex items-center gap-1 text-xs text-slate-500">
@@ -102,6 +107,14 @@ export function ProfilePage() {
                             <p className="mt-0.5 font-semibold text-slate-600">Standard</p>
                         )}
                     </div>
+                </div>
+
+                <div className="mt-4">
+                    <ImageUploader
+                        endpoint="/api/media/profile-photo"
+                        label="Update Profile Photo (EXIF/GPS stripped)"
+                        onUploaded={() => refreshUser()}
+                    />
                 </div>
 
                 <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">

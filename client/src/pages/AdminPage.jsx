@@ -129,27 +129,54 @@ export function AdminPage() {
                     ) : (
                         <div className="space-y-2.5">
                             {(driverPending.drivers || []).map((d) => (
-                                <div key={d._id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-sm">
-                                    <div>
-                                        <p className="font-bold text-slate-900">{d.userId?.name || "Driver"} • {d.licenseNumber}</p>
-                                        <p className="text-xs text-slate-500">Doc: {d.licenseDocumentKey}</p>
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => reviewDriver("drivers", d._id, "APPROVED")} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
-                                        <button type="button" onClick={() => reviewDriver("drivers", d._id, "REJECTED")} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold">Reject</button>
+                                <div key={d._id} className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-sm">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2.5">
+                                            {d.profilePhotoUrl ? (
+                                                <img src={d.profilePhotoUrl} loading="lazy" alt="Driver" className="h-12 w-12 rounded-xl object-cover" />
+                                            ) : (
+                                                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-[10px] font-bold text-amber-800">No Photo</span>
+                                            )}
+                                            <div>
+                                                <p className="font-bold text-slate-900">{d.userId?.name || "Driver"} • {d.licenseNumber}</p>
+                                                <p className="text-xs text-slate-500">
+                                                    Doc: {d.licenseDocumentKey}
+                                                    {d.licenseSignedUrl && (
+                                                        <a href={d.licenseSignedUrl} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-indigo-600 underline">
+                                                            View Licence
+                                                        </a>
+                                                    )}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            <button type="button" onClick={() => reviewDriver("drivers", d._id, "APPROVED")} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
+                                            <button type="button" onClick={() => reviewDriver("drivers", d._id, "RESUBMISSION_REQUIRED")} className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800">Re-upload</button>
+                                            <button type="button" onClick={() => reviewDriver("drivers", d._id, "REJECTED")} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold">Reject</button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
                             {(driverPending.vehicles || []).map((v) => (
-                                <div key={v._id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-sm">
-                                    <div>
-                                        <p className="font-bold text-slate-900">{v.vehicleModel} ({v.vehicleNumber})</p>
-                                        <p className="text-xs text-slate-500">RC: {v.rcDocumentKey}</p>
+                                <div key={v._id} className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-sm">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p className="font-bold text-slate-900">{v.vehicleModel} ({v.vehicleNumber})</p>
+                                            <p className="text-xs text-slate-500">RC: {v.rcDocumentKey}</p>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            <button type="button" onClick={() => reviewDriver("vehicles", v._id, "APPROVED")} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
+                                            <button type="button" onClick={() => reviewDriver("vehicles", v._id, "RESUBMISSION_REQUIRED")} className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800">Re-upload</button>
+                                            <button type="button" onClick={() => reviewDriver("vehicles", v._id, "REJECTED")} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold">Reject</button>
+                                        </div>
                                     </div>
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => reviewDriver("vehicles", v._id, "APPROVED")} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
-                                        <button type="button" onClick={() => reviewDriver("vehicles", v._id, "REJECTED")} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold">Reject</button>
-                                    </div>
+                                    {v.photoUrls?.length > 0 && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {v.photoUrls.map((p) => (
+                                                <img key={p.key} src={p.url} loading="lazy" alt={v.vehicleModel} className="h-16 w-24 rounded-xl object-cover border border-slate-200" />
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>

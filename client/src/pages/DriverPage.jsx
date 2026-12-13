@@ -5,9 +5,12 @@ import { apiFetch } from "../api/client.js";
 import { formatIST } from "../utils/time.js";
 import { resolveLocationCoords } from "../utils/locations.js";
 import { DateTimePicker } from "../components/DateTimePicker.jsx";
+import { ImageUploader } from "../components/ImageUploader.jsx";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews.jsx";
+import { useAuth } from "../hooks/useAuth.jsx";
 
 export function DriverPage() {
+    const { user, refreshUser } = useAuth();
     const [verification, setVerification] = useState(null);
     const [trips, setTrips] = useState([]);
     const [bookings, setBookings] = useState([]);
@@ -192,6 +195,37 @@ export function DriverPage() {
 
             {msg && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{msg}</p>}
             {error && <ErrorState message={error} onRetry={load} />}
+
+            <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-3">
+                <h2 className="text-sm font-bold text-slate-900">Driver Onboarding Checklist</h2>
+                <div className="grid gap-2.5 sm:grid-cols-4 text-xs">
+                    {[
+                        ["Profile Photo", user?.photoStatus || (user?.profilePhoto ? "PENDING" : "MISSING")],
+                        ["Licence", profile?.verificationStatus || "MISSING"],
+                        ["Vehicle Details", vehicles.length > 0 ? vehicles[0].verificationStatus : "MISSING"],
+                        ["Car Photos", vehicles.some(v => v.photos?.length > 0) ? (vehicles[0].photoStatus || "PENDING") : "MISSING"]
+                    ].map(([title, st]) => (
+                        <div key={title} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                            <p className="font-semibold text-slate-700">{title}</p>
+                            <p className={`mt-1 font-bold ${st === "APPROVED" ? "text-emerald-600" : st === "MISSING" || st === "REJECTED" ? "text-red-600" : "text-amber-600"}`}>{st}</p>
+                        </div>
+                    ))}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <ImageUploader
+                        endpoint="/api/media/profile-photo"
+                        label="Upload Driver Profile Photo"
+                        onUploaded={() => { setMsg("Profile photo uploaded!"); refreshUser(); load(); }}
+                    />
+                    {vehicles[0] && (
+                        <ImageUploader
+                            endpoint={`/api/media/cab-photo/${vehicles[0]._id}`}
+                            label={`Upload Photo for ${vehicles[0].vehicleModel}`}
+                            onUploaded={() => { setMsg("Cab photo uploaded!"); load(); }}
+                        />
+                    )}
+                </div>
+            </section>
 
             <div className="grid gap-4 lg:grid-cols-12">
                 <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-6">

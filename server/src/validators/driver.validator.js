@@ -17,6 +17,7 @@ export const vehicleApplicationSchema = z.object({
     .regex(/^[A-Za-z0-9 -]+$/),
   vehicleModel: z.string().trim().min(2).max(80),
   vehicleType: z.enum(["HATCHBACK", "SEDAN", "SUV", "OTHER"]),
+  color: z.string().trim().max(40).optional().default(""),
   totalSeats: z.number().int().min(2).max(12),
   luggageCapacity: z.number().min(0).max(20).default(0),
   fare: z.number().int().min(0).max(50000).default(0),

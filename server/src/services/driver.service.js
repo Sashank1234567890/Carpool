@@ -4,6 +4,9 @@ import DriverProfile from "../models/DriverProfile.js";
 import Cab from "../models/Cab.js";
 import User from "../models/User.js";
 import Review from "../models/Review.js";
+import Booking from "../models/Booking.js";
+import Trip from "../models/Trip.js";
+import { getPublicMediaUrl } from "./storage.service.js";
 
 export async function submitDriverApplication(userId, data) {
   const user = await User.findOne({
@@ -164,41 +167,72 @@ export async function listOnlineCabs(filters = {}) {
   }
 
   const cabs = await Cab.find(query)
-    .populate("driverId", "name ratingAverage ratingCount")
-    .select("vehicleModel vehicleType totalSeats luggageCapacity fare areaName isOnline location lastLocationAt driverId")
+    .populate("driverId", "name profilePhoto photoStatus ratingAverage ratingCount")
+    .select("vehicleModel vehicleType color photos photoStatus totalSeats luggageCapacity fare areaName isOnline location lastLocationAt driverId")
     .lean();
 
-  return cabs.map((cab) => ({
-    id: cab._id,
-    vehicleModel: cab.vehicleModel,
-    vehicleType: cab.vehicleType,
-    totalSeats: cab.totalSeats,
-    luggageCapacity: cab.luggageCapacity,
-    fare: cab.fare,
-    areaName: cab.areaName || "Delhi NCR",
-    driver: {
-      name: cab.driverId?.name || "Verified Driver",
-      ratingAverage: cab.driverId?.ratingAverage || 0,
-      ratingCount: cab.driverId?.ratingCount || 0
-    },
-    approximateLocation: cab.location?.coordinates?.length === 2
-      ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
-      : null
-  }));
+  return cabs.map((cab) => {
+    const primary = (cab.photos || []).find((p) => p.isPrimary) || cab.photos?.[0];
+    return {
+      id: cab._id,
+      vehicleModel: cab.vehicleModel,
+      vehicleType: cab.vehicleType,
+      color: cab.color || "",
+      photoUrl: getPublicMediaUrl(primary?.key),
+      photoVerified: cab.photoStatus === "APPROVED",
+      totalSeats: cab.totalSeats,
+      luggageCapacity: cab.luggageCapacity,
+      fare: cab.fare,
+      areaName: cab.areaName || "Delhi NCR",
+      driver: {
+        name: cab.driverId?.name || "Verified Driver",
+        avatarUrl: getPublicMediaUrl(cab.driverId?.profilePhoto),
+        photoVerified: cab.driverId?.photoStatus === "APPROVED",
+        ratingAverage: cab.driverId?.ratingAverage || 0,
+        ratingCount: cab.driverId?.ratingCount || 0
+      },
+      approximateLocation: cab.location?.coordinates?.length === 2
+        ? { type: "Point", coordinates: fuzzCoordinates(cab.location.coordinates) }
+        : null
+    };
+  });
 }
 
-export async function getCabDetails(cabId) {
+export async function getCabDetails(cabId, viewer = null) {
   const cab = await Cab.findOne({
     _id: cabId,
     verificationStatus: "APPROVED",
     status: "ACTIVE"
   })
-    .populate("driverId", "name ratingAverage ratingCount createdAt")
-    .select("vehicleModel vehicleType vehicleNumber totalSeats luggageCapacity fare areaName isOnline location driverId")
+    .populate("driverId", "name profilePhoto photoStatus ratingAverage ratingCount createdAt")
+    .select("vehicleModel vehicleType color photos photoStatus vehicleNumber totalSeats luggageCapacity fare areaName isOnline location driverId")
     .lean();
 
   if (!cab) {
     throw new AppError("Cab not found", StatusCodes.NOT_FOUND);
+  }
+
+  let canSeeNumberPlate = false;
+  if (viewer) {
+    const viewerId = viewer._id.toString();
+    const isDriver = cab.driverId?._id?.toString() === viewerId;
+    const isAdmin = viewer.roles?.includes("ADMIN");
+    if (isDriver || isAdmin) {
+      canSeeNumberPlate = true;
+    } else {
+      const [acceptedBooking, acceptedTrip] = await Promise.all([
+        Booking.exists({
+          cabId: cab._id,
+          riderId: viewer._id,
+          status: { $in: ["ACCEPTED", "ARRIVING", "ONGOING", "COMPLETED"] }
+        }),
+        Trip.exists({
+          cabId: cab._id,
+          memberIds: viewer._id
+        })
+      ]);
+      canSeeNumberPlate = Boolean(acceptedBooking || acceptedTrip);
+    }
   }
 
   const reviews = cab.driverId?._id
@@ -214,7 +248,14 @@ export async function getCabDetails(cabId) {
       id: cab._id,
       vehicleModel: cab.vehicleModel,
       vehicleType: cab.vehicleType,
-      vehicleNumber: cab.vehicleNumber,
+      color: cab.color || "",
+      photos: (cab.photos || []).map((p) => ({
+        key: p.key,
+        url: getPublicMediaUrl(p.key),
+        isPrimary: p.isPrimary
+      })),
+      photoVerified: cab.photoStatus === "APPROVED",
+      ...(canSeeNumberPlate ? { vehicleNumber: cab.vehicleNumber } : {}),
       totalSeats: cab.totalSeats,
       luggageCapacity: cab.luggageCapacity,
       fare: cab.fare,
@@ -227,6 +268,8 @@ export async function getCabDetails(cabId) {
     driver: {
       id: cab.driverId?._id,
       name: cab.driverId?.name || "Verified Driver",
+      avatarUrl: getPublicMediaUrl(cab.driverId?.profilePhoto),
+      photoVerified: cab.driverId?.photoStatus === "APPROVED",
       ratingAverage: cab.driverId?.ratingAverage || 0,
       ratingCount: cab.driverId?.ratingCount || 0,
       memberSince: cab.driverId?.createdAt
