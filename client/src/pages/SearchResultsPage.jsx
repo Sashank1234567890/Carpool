@@ -80,7 +80,10 @@ export function SearchResultsPage() {
                                     </p>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-base font-extrabold text-slate-900">₹{item.estimatedFare}</p>
+                                    <p className="text-base font-extrabold text-indigo-700">
+                                        ~₹{item.estimatedRiderFare ?? item.estimatedFare} <span className="text-[11px] font-medium text-slate-500">your share</span>
+                                    </p>
+                                    <p className="text-[11px] text-slate-400">Cab total: ₹{item.estimatedFare}</p>
                                     <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                                         <Users className="h-3.5 w-3.5" />
                                         {item.availableSeats} seats left
@@ -89,7 +92,12 @@ export function SearchResultsPage() {
                             </div>
 
                             <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                                <div className="flex gap-1.5">
+                                <div className="flex flex-wrap gap-1.5">
+                                    {item.isInBetween && (
+                                        <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800">
+                                            In-between Corridor
+                                        </span>
+                                    )}
                                     {item.studentsOnly && (
                                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                                             <ShieldCheck className="h-3 w-3" />

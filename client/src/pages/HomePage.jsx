@@ -8,6 +8,7 @@ import { CabMap } from "../components/CabMap.jsx";
 import { CabCarousel } from "../components/CabCarousel.jsx";
 import { FeatureCarousel } from "../components/FeatureCarousel.jsx";
 import { DateTimePicker } from "../components/DateTimePicker.jsx";
+import { KNOWN_LOCATIONS, resolveLocationCoords } from "../utils/locations.js";
 
 export function HomePage() {
     const { user } = useAuth();
@@ -20,6 +21,7 @@ export function HomePage() {
         endsAt: new Date(Date.now() + 7200_000),
         seatsNeeded: 1,
         bagsNeeded: 0,
+        maxRadiusKm: 30,
         studentsOnly: false
     });
 
@@ -52,6 +54,8 @@ export function HomePage() {
 
     const handleSearch = (e) => {
         e.preventDefault();
+        const pickupCoords = resolveLocationCoords(search.pickup);
+        const destCoords = resolveLocationCoords(search.destination);
         const params = new URLSearchParams({
             destination: search.destination,
             pickup: search.pickup,
@@ -59,9 +63,47 @@ export function HomePage() {
             endsAt: search.endsAt.toISOString(),
             seatsNeeded: String(search.seatsNeeded),
             bagsNeeded: String(search.bagsNeeded),
+            maxRadiusKm: String(search.maxRadiusKm),
             studentsOnly: String(search.studentsOnly)
         });
+        if (pickupCoords) {
+            params.set("pickupLng", String(pickupCoords[0]));
+            params.set("pickupLat", String(pickupCoords[1]));
+        }
+        if (destCoords) {
+            params.set("destLng", String(destCoords[0]));
+            params.set("destLat", String(destCoords[1]));
+        }
         navigate(`/search?${params.toString()}`);
+    };
+
+    const findNearMe = () => {
+        if (!navigator.geolocation) {
+            setCabError("Geolocation is not supported in your browser.");
+            return;
+        }
+        setLoadingCabs(true);
+        setCabError("");
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                try {
+                    const maxDist = Number(search.maxRadiusKm) * 1000;
+                    const res = await apiFetch(
+                        `/api/drivers/cabs/nearby?lng=${pos.coords.longitude}&lat=${pos.coords.latitude}&maxDistance=${maxDist}`
+                    );
+                    setCabs(res.data || []);
+                } catch (err) {
+                    setCabError(err.message);
+                } finally {
+                    setLoadingCabs(false);
+                }
+            },
+            () => {
+                setLoadingCabs(false);
+                setCabError("Location permission denied. Showing all online cabs.");
+            },
+            { timeout: 5000 }
+        );
     };
 
     const bookCab = async (cab, isShareable) => {
@@ -185,6 +227,19 @@ export function HomePage() {
                                         className="mt-1 w-20 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm font-medium focus:border-indigo-500 focus:bg-white focus:outline-none"
                                     />
                                 </div>
+                                <div>
+                                    <label htmlFor="radiusKm" className="block text-xs font-semibold text-slate-700">Radius</label>
+                                    <select
+                                        id="radiusKm"
+                                        value={search.maxRadiusKm}
+                                        onChange={(e) => setSearch({ ...search, maxRadiusKm: Number(e.target.value) })}
+                                        className="mt-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm font-medium focus:border-indigo-500 focus:bg-white focus:outline-none"
+                                    >
+                                        <option value={15}>15 km</option>
+                                        <option value={20}>20 km</option>
+                                        <option value={30}>30 km</option>
+                                    </select>
+                                </div>
                             </div>
 
                             {user?.isVerifiedStudent && (
@@ -212,9 +267,10 @@ export function HomePage() {
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                             <span className="text-[11px] font-semibold text-slate-400">Popular:</span>
                             {[
-                                ["IIT Delhi", "IGI Airport"],
-                                ["DTU Campus", "Railway Station"],
-                                ["Connaught Place", "Gurgaon"]
+                                ["IIT Delhi", "IGI Airport T3"],
+                                ["Hauz Khas", "IGI Airport T3"],
+                                ["DTU Campus", "New Delhi Railway Station"],
+                                ["Connaught Place", "Gurgaon CyberHub"]
                             ].map(([p, d]) => (
                                 <button
                                     key={`${p}-${d}`}
@@ -252,12 +308,23 @@ export function HomePage() {
                             </button>
                         ))}
                         <input
+                            list="cab-areas"
                             placeholder="Filter area..."
                             value={areaFilter}
                             onChange={(e) => setAreaFilter(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && loadCabs(vehicleTypeFilter, areaFilter)}
-                            className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none"
+                            className="w-32 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none"
                         />
+                        <datalist id="cab-areas">
+                            {KNOWN_LOCATIONS.map((loc) => <option key={loc.name} value={loc.name} />)}
+                        </datalist>
+                        <button
+                            type="button"
+                            onClick={findNearMe}
+                            className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                        >
+                            Near Me
+                        </button>
                         <button
                             type="button"
                             onClick={() => loadCabs(vehicleTypeFilter, areaFilter)}

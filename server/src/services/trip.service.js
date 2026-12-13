@@ -8,7 +8,7 @@ import Block from "../models/Block.js";
 import JoinRequest from "../models/JoinRequest.js";
 import Notification from "../models/Notification.js";
 import { matchTrips } from "./matching.service.js";
-import { splitFareByMemberIds } from "./fare.service.js";
+import { splitFareByMemberIds, splitFareWeighted } from "./fare.service.js";
 
 const toGeoPoint = (input) => ({
     name: input.name,
@@ -127,9 +127,21 @@ export async function searchTrips(user, query) {
         ownerIsVerifiedStudent: Boolean(t.ownerId?.isVerifiedStudent)
     }));
 
+    const pickupCoords =
+        typeof query.pickupLng === "number" && typeof query.pickupLat === "number"
+            ? [query.pickupLng, query.pickupLat]
+            : null;
+    const destCoords =
+        typeof query.destLng === "number" && typeof query.destLat === "number"
+            ? [query.destLng, query.destLat]
+            : null;
+
     const matched = matchTrips(normalized, {
         destination: query.destination,
         pickup: query.pickup,
+        pickupCoords,
+        destCoords,
+        maxRadiusKm: query.maxRadiusKm,
         startsAt: query.startsAt,
         endsAt: query.endsAt,
         seatsNeeded: query.seatsNeeded,
@@ -144,24 +156,33 @@ export async function searchTrips(user, query) {
     const startIdx = (query.page - 1) * query.limit;
     const paged = matched.slice(startIdx, startIdx + query.limit);
 
-    // Browsing riders see only pickup area, destination, time, free seats, fare estimate, and match reason
+    // Browsing riders see only pickup area, destination, time, free seats, dynamic fare estimate, and match reason
     // — never live cab positions or rider/owner names.
-    const items = paged.map(({ trip, score, overlapMinutes, reason }) => ({
-        id: trip._id,
-        pickupArea: trip.pickup.name,
-        destination: trip.destination.name,
-        startsAt: trip.startsAt,
-        endsAt: trip.endsAt,
-        availableSeats: trip.availableSeats,
-        availableLuggage: trip.availableLuggage,
-        totalSeats: trip.totalSeats,
-        estimatedFare: trip.estimatedFare,
-        studentsOnly: Boolean(trip.studentsOnly),
-        sameGenderOnly: Boolean(trip.sameGenderOnly),
-        score,
-        overlapMinutes,
-        reason
-    }));
+    const items = paged.map(({ trip, score, overlapMinutes, pickupDistanceKm, isInBetween, segmentFraction, reason }) => {
+        const existingWeights = Array.from({ length: Math.max(1, trip.memberIds?.length || 1) }, () => 1);
+        const dynamicShares = splitFareWeighted(trip.estimatedFare, [...existingWeights, segmentFraction]);
+        const estimatedRiderFare = dynamicShares[dynamicShares.length - 1];
+
+        return {
+            id: trip._id,
+            pickupArea: trip.pickup.name,
+            destination: trip.destination.name,
+            startsAt: trip.startsAt,
+            endsAt: trip.endsAt,
+            availableSeats: trip.availableSeats,
+            availableLuggage: trip.availableLuggage,
+            totalSeats: trip.totalSeats,
+            estimatedFare: trip.estimatedFare,
+            estimatedRiderFare,
+            pickupDistanceKm,
+            isInBetween,
+            studentsOnly: Boolean(trip.studentsOnly),
+            sameGenderOnly: Boolean(trip.sameGenderOnly),
+            score,
+            overlapMinutes,
+            reason
+        };
+    });
 
     return { items, total, page: query.page, limit: query.limit };
 }

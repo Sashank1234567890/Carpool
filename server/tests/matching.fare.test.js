@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { splitFare, splitFareByMemberIds } from "../src/services/fare.service.js";
+import { splitFare, splitFareByMemberIds, splitFareWeighted } from "../src/services/fare.service.js";
 import { matchTrips } from "../src/services/matching.service.js";
 
 describe("Fare splitting (pure)", () => {
@@ -122,5 +122,65 @@ describe("Matching & Ranking (pure)", () => {
         expect(results[0].reason).toContain("60 min overlap");
         expect(results[0].reason).toContain("same pickup");
         expect(results[0].reason).toContain("2 members confirmed");
+    });
+
+    it("matches nearby & in-between riders within 30km, excludes far riders, and splits dynamic segment fares", () => {
+        const iitToIgiTrip = {
+            _id: "iit-igi",
+            ownerId: "o1",
+            pickup: { name: "IIT Delhi", location: { type: "Point", coordinates: [77.1925, 28.5450] } },
+            destination: { name: "IGI Airport T3", location: { type: "Point", coordinates: [77.0880, 28.5562] } },
+            startsAt: t(60),
+            endsAt: t(120),
+            totalSeats: 4,
+            availableSeats: 3,
+            availableLuggage: 2,
+            memberIds: ["o1"],
+            estimatedFare: 900,
+            status: "OPEN"
+        };
+
+        // Hauz Khas (~1.5km from IIT Delhi) -> matches within 30km
+        const hauzKhasMatch = matchTrips([iitToIgiTrip], {
+            now,
+            destination: "IGI Airport",
+            pickupCoords: [77.2066, 28.5494],
+            destCoords: [77.0880, 28.5562],
+            maxRadiusKm: 30,
+            startsAt: t(60),
+            endsAt: t(120)
+        });
+        expect(hauzKhasMatch).toHaveLength(1);
+        expect(hauzKhasMatch[0].pickupDistanceKm).toBeLessThan(5);
+
+        // Vasant Vihar (in-between IIT Delhi and IGI Airport) -> matches as in-between
+        const inBetweenMatch = matchTrips([iitToIgiTrip], {
+            now,
+            destination: "IGI Airport",
+            pickupCoords: [77.1550, 28.5550],
+            destCoords: [77.0880, 28.5562],
+            maxRadiusKm: 30,
+            startsAt: t(60),
+            endsAt: t(120)
+        });
+        expect(inBetweenMatch).toHaveLength(1);
+        expect(inBetweenMatch[0].isInBetween).toBe(true);
+
+        // Meerut (~65km away) -> excluded (> 30km)
+        const farMatch = matchTrips([iitToIgiTrip], {
+            now,
+            destination: "IGI Airport",
+            pickupCoords: [77.7064, 28.9845],
+            destCoords: [77.0880, 28.5562],
+            maxRadiusKm: 30,
+            startsAt: t(60),
+            endsAt: t(120)
+        });
+        expect(farMatch).toHaveLength(0);
+
+        // Dynamic segment pricing sums to exact totalFare
+        const weighted = splitFareWeighted(900, [1, 0.5]);
+        expect(weighted).toEqual([600, 300]);
+        expect(weighted.reduce((a, b) => a + b, 0)).toBe(900);
     });
 });

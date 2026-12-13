@@ -37,3 +37,32 @@ export function splitFareByMemberIds(totalFare, memberIds) {
         perPersonMax: amounts[0]
     };
 }
+
+/**
+ * Dynamic segment-based rupee split:
+ * Weights each member by their route fraction (e.g. 0.5 for boarding halfway),
+ * while guaranteeing integer shares that sum to `totalFare` exactly.
+ */
+export function splitFareWeighted(totalFare, weights) {
+    if (!Number.isInteger(totalFare) || totalFare < 0) {
+        throw new Error("totalFare must be a non-negative integer");
+    }
+    if (!Array.isArray(weights) || weights.length === 0) {
+        return [];
+    }
+
+    const safeWeights = weights.map(w => Math.max(0.1, Number(w) || 1));
+    const totalWeight = safeWeights.reduce((a, b) => a + b, 0);
+
+    const shares = safeWeights.map(w => Math.floor((totalFare * w) / totalWeight));
+    let remainder = totalFare - shares.reduce((a, b) => a + b, 0);
+
+    let i = 0;
+    while (remainder > 0) {
+        shares[i % shares.length] += 1;
+        remainder -= 1;
+        i += 1;
+    }
+
+    return shares;
+}

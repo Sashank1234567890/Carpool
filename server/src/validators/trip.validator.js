@@ -38,6 +38,11 @@ export const editTripSchema = z.object({
 export const searchTripsSchema = z.object({
     destination: z.string().trim().min(1).max(150),
     pickup: z.string().trim().max(150).optional().default(""),
+    pickupLng: z.coerce.number().min(-180).max(180).optional(),
+    pickupLat: z.coerce.number().min(-90).max(90).optional(),
+    destLng: z.coerce.number().min(-180).max(180).optional(),
+    destLat: z.coerce.number().min(-90).max(90).optional(),
+    maxRadiusKm: z.coerce.number().min(1).max(50).optional().default(30),
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date(),
     seatsNeeded: z.coerce.number().int().min(1).max(6).default(1),
